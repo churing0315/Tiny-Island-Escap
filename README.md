@@ -1,0 +1,25 @@
+# 风车小岛 · Clover Cove
+
+用 Three.js 搭建的互动微缩岛屿。下载仓库并解压，双击 `index.html` 即可离线游玩。网页已包含模型、材质、音效和 Three.js，无需安装依赖。
+
+![橘猫跑到门前，信件落在小路上，彩色小鱼跃出海面](previews/interaction.png)
+
+## 在岛上探索
+
+- 拖动旋转视角，滚轮或双指缩放。放大后可用鼠标右键拖动平移，点击「重置视角」回到全景。
+- 点房门开关门，点风车让叶片加速。试试点房子左侧的树，等橘猫跑到小路上，再摸摸它。
+- 点邮筒让信封掉落，点地上的信封把它收起来。
+- 点海面看小鱼跃出水面，点鸭子看它们拍翅，点小船让它随波摇晃。
+- 点草丛、花朵和蘑菇，听听草叶的沙沙声。右上角可以静音和暂停。
+
+[小岛全景](previews/island.png) · [沙滩近景](previews/beach.png)
+
+## 修改与构建
+
+场景、模型和交互逻辑位于 `src/island.js`，页面与控件位于 `src/page.html`。修改后在仓库根目录运行以下命令，重新生成 `index.html`。
+
+```sh
+node src/build.cjs
+```
+
+构建仅使用 Node.js 内置模块。随附的 Three.js r170 位于 `src/build/three.module.min.js`，其 MIT 许可见 [src/LICENSE](src/LICENSE)。
