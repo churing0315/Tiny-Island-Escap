@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>风车小岛 · Clover Cove</title>
+<style>
+:root {color-scheme:light;--ink:#215572;--glass:rgba(255,255,250,.92);--depth:0 5px 16px #22688e22,0 2px 3px #1e78a51c,inset 0 -2px 0 #4496a214;--pad:clamp(18px,3vw,46px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{overflow:hidden;background:#99ddf1;margin:0;color:var(--ink);font:500 15px/1.2 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;user-select:none}
+canvas{position:fixed;inset:0;cursor:grab;touch-action:none;outline:none;width:100%;height:100%}canvas.hit{cursor:pointer}canvas.moving{cursor:grabbing}
+header,.actions,.toolbar,.hint{position:fixed;display:flex;align-items:center}
+header{left:var(--pad);top:max(26px,env(safe-area-inset-top));gap:12px;pointer-events:none}
+.brand{width:60px;height:60px;filter:drop-shadow(0 3px 2px #21758e25)}
+h1{font-size:27px;letter-spacing:.12em;font-weight:900;margin:0 0 4px;text-shadow:0 2px 0 #fff8;-webkit-text-stroke:.65px}
+.english{font-size:11px;font-weight:800;letter-spacing:.235em;color:#36748a;font-family:Arial,sans-serif}
+button{font:inherit;cursor:pointer;appearance:none;color:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;background:none;padding:0;transition:transform .16s,background .16s;touch-action:manipulation}
+button:focus-visible{outline:3px solid #f89557;outline-offset:2px}
+button:disabled{opacity:.38;cursor:default}
+.actions{right:var(--pad);top:max(32px,env(safe-area-inset-top));gap:12px}
+.actions button,.toolbar{background:var(--glass);box-shadow:var(--depth);border:1px solid #ffffffcf;border-radius:50px}
+button svg,.hint svg{width:23px;height:23px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.actions button{height:48px;width:48px}
+[aria-pressed=false] .on,[aria-pressed=true] .off{display:none}
+.toolbar{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:5px;gap:3px;white-space:nowrap}
+.toolbar button{height:44px;width:46px;border-radius:24px}
+.toolbar i{width:1px;height:21px;background:#acc8cf;margin:0 5px}
+.toolbar .reset{width:auto;gap:8px;padding:0 15px 0 10px;font-size:15px;font-weight:700;letter-spacing:.03em}
+.reset svg{width:21px;height:21px}
+.hint{left:var(--pad);bottom:46px;gap:9px;font-size:13px;font-weight:600;letter-spacing:.06em;opacity:.78;pointer-events:none}
+.hint svg{width:17px;height:20px;stroke-width:2}
+.hint span{width:3px;height:3px;background:currentColor;border-radius:50%}
+#notice{position:fixed;width:80%;left:10%;top:46%;text-align:center}
+@media(hover:hover){button:enabled:hover{transform:translateY(-2px);background:#fff}.toolbar button:enabled:hover{background:#dff5f8}}
+button:enabled:active{transform:scale(.93)}
+@media(max-width:850px),(pointer:coarse){.hint{display:none}}
+@media(max-width:650px),(max-height:600px){header{gap:7px;top:max(16px,env(safe-area-inset-top))}.brand{width:44px;height:44px}h1{font-size:20px;margin-bottom:2px}.english{font-size:8px}.actions{gap:8px;top:max(18px,env(safe-area-inset-top))}.actions button{width:40px;height:40px}button svg{width:20px;height:20px}.toolbar{bottom:max(18px,env(safe-area-inset-bottom));padding:3px}.toolbar button{width:40px;height:40px}.toolbar .reset{font-size:14px}}
+@media(max-height:480px) and (min-aspect-ratio: 14/10){.toolbar{bottom:12px;left:auto;right:12px;transform:scale(.86);transform-origin:bottom right}.hint{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="三维风车小岛，可拖动旋转、滚轮缩放，也可用方向键、加减键和 Home 键控制。"></canvas>
+<header>
+<svg class="brand" viewBox="0 0 64 64" aria-hidden="true">
+<path fill="#fffdf3" d="M33 2c6 0 7 5 10 9 7-5 10-1 15 6 4 6 3 10-3 14l-7 4 4 6c14 2 13 12 5 16-12 7-39 8-51 0-7-4-7-12 3-15l5-6C1 37 0 26 6 17l2-3c3-4 8-4 12-2C23 9 27 2 33 2Z"/>
+<path d="M20 47l5-21h14l5 21z" fill="#f5bf72"/><path d="M24 47l4-20h8l3 20" fill="#fff0b7"/>
+<path d="M28 46v-6a4 4 0 0 1 8 0v6" fill="#845543"/>
+<path fill="#8bc756" d="M6 48q8-10 17-5 10 5 20 0 9-5 15 5-26 13-52 0Z"/>
+<path d="M8 51q24 8 48 0" fill="none" stroke="#36b6ce" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(32,24) rotate(-30)">
+<g id="sail"><path d="M-2 0v-17q0-3 3-3h6q3 0 2 4L5-6z" fill="#ee6250"/></g><use href="#sail" transform="rotate(90)"/><use href="#sail" transform="rotate(180)"/><use href="#sail" transform="rotate(270)"/>
+<circle r="5" fill="#ffda70" stroke="#fff5cf" stroke-width="2"/></g>
+</svg>
+<div><h1>风车小岛</h1><div class="english">CLOVER COVE</div></div>
+</header>
+<div class="actions">
+<button id="sound" aria-pressed="true" title="关闭声音" aria-label="关闭声音">
+<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg></button>
+<button id="pause" aria-pressed="false" title="暂停动画" aria-label="暂停动画"><svg viewBox="0 0 24 24" fill="currentColor"><g class="off" stroke-width="4.5"><path d="M8 5.5v13M16 5.5v13"/></g><path class="on" fill="currentColor" d="M6 4.8q0-1 1-.5L20 12 7 19.7q-1 .5-1-.5z"/></svg></button>
+</div>
+<div class="hint"><svg viewBox="0 0 20 24"><rect x="3" y="1.5" width="14" height="21" rx="7"/><path d="M10 6v4"/></svg>点击探索<span></span>拖拽旋转<span></span><div id="gesture">滚轮缩放</div></div>
+<div class="toolbar" role="group" aria-label="视角">
+<button id="minus" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<i></i><button id="reset" class="reset" title="重置视角 (Home)"><svg viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 2 8M3.5 4.5V10H9"/></svg>重置视角</button>
+</div>
+<div id="notice" role="status"></div>
+<script>
+/* THREE */
+</script>
+<script>
+'use strict';
+/* SCENE */
+</script>
+</body></html>
