@@ -359,30 +359,143 @@ function daisy(p,x,y,z,c,size=1,tilt=.38){
  }
  ball(f,c==='#ffc52f'?'#de771e':'#ffbf24',0,0,.03,.046,.046,.036,8)
 }
-// Rear windowsill, carved from three sizes of honey-coloured wood.
-function duckShelf(win){
+// Rear windowsill. Move the assembled lock into world space so the wheels
+// can rotate independently without rebuilding the static island.
+const lockAction={type:'lock'}, tumblers=[], lockStep=TAU/10;
+let lockRig,lockOrigin,lockCenter,lockYaw;
+function roundedPlate(w,h,r){
+ const p=new T.Shape(),x=w/2,y=h/2;
+ p.moveTo(-x+r,-y);p.lineTo(x-r,-y);p.quadraticCurveTo(x,-y,x,-y+r);
+ p.lineTo(x,y-r);p.quadraticCurveTo(x,y,x-r,y);
+ p.lineTo(-x+r,y);p.quadraticCurveTo(-x,y,-x,y-r);
+ p.lineTo(-x,-y+r);p.quadraticCurveTo(-x,-y,-x+r,-y);
+ return p
+}
+function insetMark(parent,i){
+ // Silhouette-shaped recesses let the darker wood show through the face.
+ const panel=new T.Shape(),s=new T.Path();
+ panel.absarc(0,0,.108,0,TAU,false);
+ if(i===0){
+  s.moveTo(-.077,.012);s.quadraticCurveTo(-.056,-.005,-.02,.008);
+  s.bezierCurveTo(-.059,.091,.057,.093,.05,.042);
+  s.lineTo(.084,.029);s.quadraticCurveTo(.077,.014,.047,.009);
+  s.bezierCurveTo(.078,-.044,.032,-.066,-.014,-.059);
+  s.quadraticCurveTo(-.073,-.052,-.077,.012)
+ }else if(i===1){
+  for(let k=0;k<10;k++){
+   const a=PI*.5-k*PI/5,r=k%2?.043:.086;
+   s[k?'lineTo':'moveTo'](r*cos(a),r*sin(a))
+  }
+ }else{
+  s.moveTo(-.014,-.076);s.lineTo(-.014,-.036);
+  s.bezierCurveTo(-.09,-.053,-.101,.025,-.055,.037);
+  s.bezierCurveTo(-.052,.101,.05,.101,.052,.036);
+  s.bezierCurveTo(.107,.017,.082,-.055,.015,-.037);
+  s.lineTo(.015,-.076)
+ }
+ s.closePath();panel.holes.push(s);
+ frontDisk(parent,'#753b21',0,0,0,.126,.023);
+ frontDisk(parent,'#61331f',0,0,.014,.111,.009);
+ ring(parent,'#f7bf63',0,0,.015,.116,.007,false,48);
+ extrude(parent,panel,'#ffc877',0,0,.018,.009,.0025).userData.finish=2;
+ if(i===0){
+  frontDisk(parent,'#ffd995',.022,.043,.02,.007,.004);
+  tube(parent,'#bb773d',[[-.049,-.017,.02],[-.027,-.034,.02],[.002,-.022,.02]],.004,false,9,6)
+ }
+ if(i===2)tube(parent,'#b27543',[[0,-.049,.02],[0,-.017,.02],[-.017,.005,.02]],.004,false,6,5)
+}
+function makeDrum(x,index){
+ const q=tag(group(lockRig,x,.239,.086),lockAction);
+ const r=.213,hub=group(q);hub.rotation.z=-PI/2;
+ lathe(hub,0,0,0,[[.001,-.131,dark],[.192,-.131,wood],[r,-.125,'#a96332'],[r,-.117,'#d58843'],
+  [r,-.11,'#ffe2aa'],[r,-.101,'#e8b673'],[r,-.095,'#ffebc1'],[r,.095,'#ffebc1'],[r,.101,'#e8b673'],
+  [r,.11,'#ffe2aa'],[r,.117,'#d58843'],[r,.125,'#a96332'],[.192,.131,wood],[.001,.131,dark]],100);
+ // Rounded, solid strokes lie on the cylinder, including the initial dash.
+ const paths=[
+  [[-22,0],[22,0]],
+  [[-17,26],[4,40],[4,-39]],
+  [[-23,20],[-16,36],[2,41],[19,33],[22,15],[10,-3],[-20,-32],[-22,-40],[24,-40]],
+  [[-21,31],[-6,41],[13,39],[22,24],[17,9],[-5,1],[14,-2],[24,-16],[20,-32],[5,-41],[-14,-38],[-24,-27]],
+  [[13,-40],[13,39],[-25,-13],[26,-13]],
+  [[21,40],[-17,40],[-22,5],[-5,11],[13,8],[24,-7],[21,-28],[6,-40],[-13,-38],[-22,-30]],
+  [[19,36],[1,40],[-17,27],[-24,1],[-22,-21],[-10,-38],[9,-40],[22,-28],[23,-10],[12,3],[-4,5],[-21,-5]],
+  [[-24,40],[24,40],[-10,-40]],
+  [[0,0],[-19,11],[-20,29],[-10,39],[9,40],[20,29],[19,12],[0,0],[-21,-12],[-23,-29],[-12,-40],[9,-41],[23,-30],[22,-13],[0,0]],
+  [[-18,-37],[0,-40],[17,-26],[24,0],[21,23],[10,38],[-8,40],[-22,28],[-23,9],[-12,-3],[4,-5],[21,6]]
+ ];
+ const ink='#542f21';
+ paths.forEach((pts,k)=>{
+  const cell=group(q);cell.rotation.x=-k*lockStep;
+  const line=pts.map(([a,b])=>[a*.00112,r*sin(b*.00113/r),(r+.001)*cos(b*.00113/r)]);
+  const stroke=.0085;
+  if([0,1,4,7].includes(k)){
+   for(let j=1;j<line.length;j++)beam(cell,ink,line[j-1],line[j],stroke,stroke,10);
+   for(const pt of line)ball(cell,ink,...pt,stroke,stroke,stroke,10)
+  }else{
+   tube(cell,ink,line,stroke,false,36,8);
+   for(const pt of [line[0],line[line.length-1]])ball(cell,ink,...pt,stroke,stroke,stroke,10)
+  }
+  const rule=group(cell);rule.rotation.x=-lockStep*.5;
+  box(rule,'#c79457',0,0,r,.183,.003,.002,.001,1)
+ });
+ combine(q);tumblers.push({q,x,index,value:0,goal:0})
+}
+function lockShelf(win){
  for(const d of [-1,1]){
   rail(win,wood,[d*.465,-.838,.06],[d*.465,-.49,.445],.097,.095);
   box(win,dark,d*.465,-.63,.048,.128,.494,.113,.035)
  }
  box(win,wood,0,-.505,.278,1.54,.13,.587,.05);
  box(win,lightWood,0,-.443,.285,1.604,.075,.616,.038);
- for(const [x,k,turn] of [[-.453,1,.88],[.043,.805,.794],[.462,.625,1.06]]){
-  const duck=group(win,x+.086,-.407,.36,turn);duck.scale.setScalar(k);
-  const maple='#ffcf78';
-  pill(duck,wood,0,.026,0,.175,.052).scale.z=1.185;
-  ball(duck,maple,0,.164,0,.171,.149,.239);
-  ball(duck,maple,0,.215,-.179,.101,.073,.142).rotation.x=.595;
-  ball(duck,maple,0,.346,.136,.149);
-  ball(duck,'#c5682d',0,.325,.294,.091,.043,.094);
+ lockRig=tag(group(win,.505,-.404,.367),lockAction);lockRig.scale.setScalar(.848 * 2 / 3 * .4);
+ const casing=tag(group(lockRig),lockAction);
+ box(casing,wood,0,.367,-.057,1.414,.694,.412,.063,4);
+ box(casing,'#804025',0,.038,0,1.485,.076,.58,.035,3);
+ box(casing,lightWood,0,.07,0,1.463,.035,.58,.017);
+ box(casing,oak,0,.574,.207,1.422,.249,.145,.024,3);
+ box(casing,'#884328',0,.709,0,1.467,.054,.59,.025,3);
+ box(casing,lightWood,0,.743,0,1.502,.079,.62,.043,4);
+ box(casing,'#c77a3b',0,.783,0,1.41,.023,.532,.012,3).userData.finish=2;
+ const face=roundedPlate(1.396,.341,.029);
+ for(let i=0;i<3;i++){
+  const x=(i-1)*.412;
+  const cut=roundedPlate(.281,.174,.021);
+  for(const c of cut.curves)for(const p of [c.v0,c.v1,c.v2])if(p)p.x+=x;
+  face.holes.push(cut);
+  const trim=roundedPlate(.3,.193,.029);
+  trim.holes.push(roundedPlate(.261,.155,.015));
+  extrude(casing,trim,'#884b2b',x,.239,.305,.005,.0036);
+  const lip=roundedPlate(.303,.196,.03);
+  lip.holes.push(roundedPlate(.29,.183,.027));
+  extrude(casing,lip,'#eab16b',x,.239,.308,.002,.001);
+  box(casing,'#49291e',x,.239,.157,.35,.296,.1,.02);
+  const mark=group(casing,x,.569,.284);insetMark(mark,i);
+  makeDrum(x,i);
   for(const d of [-1,1]){
-   ball(duck,'#46291d',.104*d,.37,.235,.024);
-   ball(duck,oak,.143*d,.186,-.027,.046,.09,.159).rotation.x=.245;
-   ball(duck,lightWood,.177*d,.183,-.028,.016,.043,.112).rotation.x=.245
+   const tab=new T.Shape();
+   tab.moveTo(-.03,0);tab.lineTo(0,.018);tab.lineTo(.03,0);tab.closePath();
+   extrude(casing,tab,'#ffe2a3',x,.239+d*.12,.307,.004,.002).rotation.z=d>0?0:PI
   }
-  duck.traverse(m=>{if(m.isMesh)m.userData.finish=2})
  }
+ const fascia=extrude(casing,face,'#b26938',0,.239,.209,.084,.011);
+ fascia.userData.finish=2;
+ box(casing,'#844525',0,.43,.239,1.421,.022,.12,.009);
+ box(casing,lightWood,0,.425,.296,1.404,.012,.015,.006);
+ for(const d of [-1,1]){
+  box(casing,'#347e71',d*.653,.383,.287,.083,.637,.048,.016);
+  box(casing,'#4b9b85',d*.653,.788,0,.085,.025,.555,.009);
+  for(const y of [.121,.651]){
+   frontDisk(casing,'#914a25',d*.653,y,.313,.026,.011);
+   ball(casing,'#ffcb65',d*.653,y,.321,.022,.022,.012)
+  }
+  for(const z of [-.218,.218])ball(casing,gold,d*.653,.801,z,.019,.009,.019);
+ }
+ combine(casing);
+ scene.attach(lockRig);
+ lockOrigin=lockRig.position.clone();lockCenter=lockRig.localToWorld(new V(0,.387,.234));
+ const dir=lockRig.getWorldDirection(new V());lockYaw=Math.atan2(dir.x,dir.z)
 }
+
 // A recessed grain outlet above an open trough of straw.
 function grainHatch(q){
  const iron='#5d6260';
@@ -440,7 +553,7 @@ function windowBox(p,x,y,z,w=1,shutters=true,shelf=false){
  if(shelf){
   // Advance the same flower seed sequence to keep the rest of the garden unchanged.
   for(let j=0;j<9*5;j++)rand();
-  duckShelf(win);return
+  lockShelf(win);return
  }
  box(win,lightWood,0,-.456,.148,shutters?1.403:1.043,.134,.277,.06);
  box(win,'#b86036',0,-.561,.296,1.061,.245,.315,.09,4);
@@ -580,20 +693,24 @@ function sprig(pts){
 sprig([[.512,-.663],[.287,-.68],[.12,-.37],[-.14,-.198],[-.238,.184],[-.546,.535]]);
 sprig([[.261,-.63],[.377,-.264],[.485,.064],[.324,.385],[.52,.844],[.785,1.054]]);
 sprig([[.602,-.519],[.799,-.416],[1.044,-.39],[1.182,-.237],[1.419,-.31]]);
-function pumpkin(x,z,r,c){
- const q=group(land,x,G+.648*r,z,.226);q.scale.setScalar(r);
- for(let i=0;i<8;i++){
-  let a=i*PI/4;
-  ball(q,c,cos(a)*.498,0,sin(a)*.498,.493,.783,.496,14)
+// Glazed earthenware cat dish and small pieces of kibble.
+{
+ const x=-1.603,z=.913,dish=group(land,x,G,z,-.32);
+ shade(x,z,.532,.507,.58);
+ const glaze='#3ea89b',ivory='#fff0ce';
+ lathe(dish,0,0,0,[[.001,0,dark],[.285,0,'#23665d'],[.324,.012,'#257c6d'],[.339,.031,glaze],
+  [.337,.059,glaze],[.293,.187,glaze],[.296,.209,ivory],[.297,.224,ivory],[.284,.238,ivory],
+  [.253,.238,ivory],[.24,.223,ivory],[.229,.155,'#e1ac72'],[.205,.125,'#98552c'],[.001,.114,dark]],56);
+ ring(dish,'#f8be6b',0,.055,0,.338,.011,true);
+ const pad=group(dish,0,.132,.319);pad.rotation.x=-.315;
+ ball(pad,ivory,0,-.018,0,.043,.027,.011);
+ for(const d of [-1,0,1])ball(pad,ivory,d*.036,.025-.011*abs(d),0,.013,.017,.009);
+ for(let i=0;i<37;i++){
+  const a=i*2.399,r=.204*sqrt(i/36);
+  const kibble=ball(dish,['#9c4d26','#c57433','#a95d2e','#e09440'][i%4],r*cos(a),.244-.041*(r/.204)**2+.008*cos(5*a),r*sin(a),.043,.031,.037,10);
+  kibble.rotation.set(.3*cos(i),a,.36*sin(i))
  }
- tube(q,'#7d8f2e',[[0,.678,0],[.027,.949,0],[.228,1.14,.031]],.097);
- ball(q,'#6f9a25',-.274,.849,.087,.369,.104,.198,15).rotation.z=-.255;
- shade(x,z,1.457*r,r*1.479,.534)
 }
-pumpkin(-1.42,.726,.263,'#ff872c');
-pumpkin(-1.821,.876,.156,'#ffb744');
-
-
 const flue=chimney.localToWorld(new V(0,.886,0));
 
 // Mill and rotating sail frame
@@ -1341,8 +1458,91 @@ const aoPass=makePass(`
   }
   gl_FragColor=vec4(vec3(clamp(1.-sum*.244*smoothstep(.36,.545,worldY)*smoothstep(0.,.22,min(v.y,1.-v.y)*units/px.y),.304,1.)),1.);
  }`,{viewHeight});
+// Inspection has its own timing so the lock also works on a paused island.
+let inspect=0,inspecting=false,activeDrum=0,inspectPointer=null,wheelDebt=0,wheelStamp=-1;
+const lockFocus={value:0},lockAxis=new V(),localHit=new V(),facePlane=new T.Plane();
+const dialValue=q=>((q.goal%10)+10)%10;
+function inspectLock(on){
+ if(on===inspecting)return;
+ inspecting=on;dirty=true;inspectPointer=null;wheelDebt=0;
+ if(on){
+  pointers.clear();canvas.classList.remove('moving');
+  toX=panX;toY=panY;goal=zoom;az=yaw;el=pitch
+ }
+ document.body.classList.toggle('examining',on);
+ canvas.classList.remove('hit');
+ enableAudio();effect(on?'letter':'door')
+}
+function moveDrum(index,n){
+ const drum=tumblers[index];if(!drum||!n)return;
+ activeDrum=index;
+ const sign=Math.sign(n);
+ for(let j=0;j<abs(n);j++){
+  drum.goal+=sign;
+  if(!dialValue(drum))drum.goal+=sign
+ }
+ dirty=true;enableAudio();effect('click');
+ $('combination').textContent=tumblers.map(d=>dialValue(d)||'-').join(' ')
+}
+function tickLock(dt){
+ const old=inspect;
+ inspect=clip(inspect+(inspecting?1:-1)*dt/.464,0,1);
+ if(inspect!==old)dirty=true;
+ const k=ease(inspect);
+ lockFocus.value=ease((k-.64)/.36);
+ for(const d of tumblers){
+  const diff=d.goal-d.value;
+  if(!diff)continue;
+  d.value=abs(diff)<.002?d.goal:d.value+diff*(1-Math.exp(-dt*23));
+  d.q.rotation.x=d.value*lockStep;dirty=true
+ }
+}
+function lockZone(e){
+ const rect=canvas.getBoundingClientRect();
+ pickRay.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
+ const forward=lockRig.getWorldDirection(lockAxis);
+ facePlane.setFromNormalAndCoplanarPoint(forward,lockRig.localToWorld(localHit.set(0,0,.303)));
+ if(!pickRay.ray.intersectPlane(facePlane,localHit))return null;
+ lockRig.worldToLocal(localHit);
+ const {x,y}=localHit;
+ if(abs(x)>.77||y<-.022||y>.894)return null;
+ const i=Math.round(x/.412)+1;
+ return {i:i>=0&&i<=2&&abs(x-(i-1)*.412)<.2&&y>.039&&y<.439?i:-1,y}
+}
+function pressLock(e){
+ if(inspectPointer||e.button!==0)return;
+ canvas.setPointerCapture(e.pointerId);
+ inspectPointer={id:e.pointerId,start:e.clientY,x:e.clientX,zone:lockZone(e),steps:0,moved:false}
+}
+function dragLock(e){
+ const p=inspectPointer;
+ if(!p){canvas.classList.toggle('hit',lockZone(e)?.i>=0);return}
+ if(p.id!==e.pointerId)return;
+ const dy=e.clientY-p.start;
+ if(Math.hypot(e.clientX-p.x,dy)>6)p.moved=true;
+ if(!p.moved||!(p.zone?.i>=0))return;
+ const stride=clip(.117*lockRig.scale.x*innerHeight/(camera.top-camera.bottom),24,74);
+ const steps=Math.round(-dy/stride);
+ if(steps!==p.steps){moveDrum(p.zone.i,steps-p.steps);p.steps=steps}
+}
+function releaseLock(e){
+ const p=inspectPointer;
+ if(!p||p.id!==e.pointerId)return;
+ dragLock(e);inspectPointer=null;
+ if(p.moved)return;
+ if(!p.zone){inspectLock(false);return}
+ if(p.zone.i>=0)moveDrum(p.zone.i,p.zone.y<.169?-1:1)
+}
+function rollLock(e){
+ const zone=lockZone(e);if(!(zone?.i>=0)||!e.deltaY)return;
+ const now=performance.now(),dy=e.deltaY*(e.deltaMode?32:1);
+ if(now-wheelStamp>140||zone.i!==activeDrum||dy*wheelDebt<0)wheelDebt=0;
+ wheelDebt+=dy;wheelStamp=now;
+ if(abs(wheelDebt)>=28||e.deltaMode){moveDrum(zone.i,Math.sign(wheelDebt));wheelDebt=0}
+}
+
 const finish=makePass(`
- uniform sampler2D image,ao;
+ uniform sampler2D image,ao;uniform float lockAmount;
  void main(){
   vec3 c=texture2D(image,v).rgb;float z=depth(v);
   float w=0.,sum=0.;
@@ -1352,6 +1552,16 @@ const finish=makePass(`
    sum+=weight*texture2D(ao,st).r;w+=weight;
   }
   float light=sum/w;
+  if(lockAmount>0.&&z>32.0){
+   vec3 soft=vec3(0.);float weight=0.;
+   for(int j=0;j<16;j++){
+    float a=float(j)*2.4;
+    vec2 loc=v+vec2(cos(a),sin(a))*px*sqrt(float(j)+.1)*4.35;
+    float w=step(32.,depth(loc));
+    soft+=texture2D(image,loc).rgb*w;weight+=w;
+   }
+   c=mix(c,soft*(.338/max(weight,1.))*vec3(.83,.89,.97),lockAmount);
+  }
   c*=mix(vec3(1.),vec3(light),vec3(.871,1.,1.04));
   c=pow(max(c,vec3(.00001)),vec3(.454545));
   // A gentle highlight roll-off and fine, neutral surface tooth.
@@ -1359,7 +1569,7 @@ const finish=makePass(`
   c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.10);
   c+=.008*(random(gl_FragCoord.yx)-.5);
   gl_FragColor=vec4(c,1.);
- }`,{image:{value:buffer.texture},ao:{value:occlusion.texture}});
+ }`,{image:{value:buffer.texture},ao:{value:occlusion.texture},lockAmount:lockFocus});
 function draw(){
  renderer.setRenderTarget(buffer);renderer.render(scene,camera);
  renderer.setRenderTarget(occlusion);renderer.render(aoPass,quadCamera);
@@ -1373,7 +1583,7 @@ const pulse=(u,duration)=>u>0&&u<duration?sin(PI*u/duration):0;
 const plants=new Set(),axisX=new V(1,0,0),axisY=new V(0,1,0),spinQ=new T.Quaternion();
 const pickRay=new T.Raycaster(),localRay=new T.Ray(),inverse=new T.Matrix4(),crossings=[];
 const seaPlane=new T.Plane(axisY,-waterLevel);
-function pickAt(px,py){
+function pickAt(px,py,assist=true){
  const rect=canvas.getBoundingClientRect();
  pickRay.setFromCamera({x:2*(px-rect.left)/rect.width-1,y:1-2*(py-rect.top)/rect.height},camera);
  const water=pickRay.ray.intersectPlane(seaPlane,new V());
@@ -1395,6 +1605,15 @@ function pickAt(px,py){
    }
   }
   geo.setDrawRange(0,Infinity)
+ }
+ // Keep a small tap margin on the sill, without selecting through the house or trees.
+ if(assist&&found?.act===smokeAction&&!inspecting){
+  const uv=lockCenter.clone().project(camera);
+  const x=rect.left+(1+uv.x)*rect.width*.5,y=rect.top+(1-uv.y)*rect.height*.5;
+  if(Math.hypot(px-x,py-y)<17){
+   const centerHit=pickAt(x,y,false);
+   if(centerHit?.act===lockAction)return centerHit
+  }
  }
  if(!found?.act&&found){
   const p=found.point;
@@ -1742,6 +1961,7 @@ function flyBees(t){
 let boostAt=-60,windOffset=0,boatAt=-40,smokeAt=-40;
 function interact(hit){
  const a=hit?.act,p=hit?.point;if(!a)return;
+ if(a.type==='lock'){inspectLock(true);return}
  if(paused)$('pause').click();
  enableAudio();const t=time;
  const leafColors=['#8ac742','#4fa544','#cfe659'],petals=['#fff3ce','#ff8471','#ffcf4a'];
@@ -1833,14 +2053,25 @@ function compose(){
  const padT=.051;
  frame=max(13.34,(high-low)/(1-padT-padB),max(15.6,extent*2.123)/aspect);
  const offset=(high+low)*.5-frame*(padB-padT)*.5;
- const y=frame/zoom/2,x=y*aspect;
- Object.assign(camera,{left:-x,right:x,top:y,bottom:-y});
- camera.updateProjectionMatrix();
- units.value=2*y*stepUV.value.y;
  const center=up.multiplyScalar((aspect<.824?.16:offset)+(zoom-1)*.418 +panY).addScaledVector(side,panX);
- camera.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(37).add(center);
+ const k=ease(inspect),turn=yaw+k*Math.atan2(sin(lockYaw-yaw),cos(lockYaw-yaw)),elev=pitch+(.131-pitch)*k;
+ const view=new V(sin(turn)*cos(elev),sin(elev),cos(turn)*cos(elev));
+ const span=frame/zoom;
+ const height=span*Math.pow(max(1.69,2.167/aspect)*lockRig.scale.x/1.168/span,k);
+ const y=height/2,x=y*aspect;
+ Object.assign(camera,{left:-x,right:x,top:y,bottom:-y});
+ camera.updateProjectionMatrix();units.value=height*stepUV.value.y;
+ center.lerp(lockCenter,k);
+ camera.position.copy(center).addScaledVector(view,37);
  camera.lookAt(center);camera.updateMatrixWorld();
- viewHeight.value.set(camera.position.y,cos(pitch),sin(pitch));
+ viewHeight.value.set(camera.position.y,cos(elev),sin(elev));
+ // An orthographic shift along the view ray leaves the projection unchanged
+ // while keeping nearby tree crowns out of the inspection foreground.
+ lockRig.position.copy(lockOrigin).addScaledVector(view,6*ease((k-.18)/.79));
+ if(lockRig.userData.lifted!==(k>.18)){
+  lockRig.userData.lifted=k>.18;
+  lockRig.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=k<=.18})
+ }
 }
 function animate(t){
  clock.value=t;wheel.rotation.z=.591+t*.338+windOffset+spinBoost(t-boostAt)-TAU*2.67;
@@ -1857,7 +2088,7 @@ function animate(t){
   let a=(t*.196+i*.25)%1;
   steam[i].position.copy(flue).add(new V(a*a*.716+.046*sin(3*a+t),.049+a*1.429,-a*.293));
   steam[i].scale.setScalar(.023+sin(a*PI)**.728*(.759+.529*a)).multiplyScalar(1+1.22*pulse(t-smokeAt,2));
-  const q=clouds[i];
+  const q=clouds[i];q.visible=inspect<.46;
   const narrow=aspect<1.39,portrait=aspect<.85;
   const halfW=frame*aspect*.5,halfH=frame*.5;
   const width=[3.59,3.036,3.284,3.436][i]*min(1.1,narrow?.76:aspect*.631);
@@ -1898,13 +2129,17 @@ canvas.oncontextmenu=e=>e.preventDefault();
 const dist=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
 let lastHover=0;
 const isTap=(p,e)=>p?.tap&&!e.shiftKey&&Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<(e.pointerType==='touch'?10:5);
+$('leaveLock').onclick=()=>inspectLock(false);
 canvas.onpointerdown=e=>{
+ if(inspecting){pressLock(e);return}
+ if(inspect>0)return;
  if(e.button!==0&&e.button!==2&&e.pointerType==='mouse')return;
  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,tap:e.button===0&&!e.shiftKey});
  if(pointers.size>1)for(const p of pointers.values())p.tap=false;
  canvas.classList.add('moving')
 };
 canvas.onpointermove=e=>{
+ if(inspecting){dragLock(e);return}
  let p=pointers.get(e.pointerId);
  if(!p){
   if(e.pointerType==='mouse'&&!pointers.size&&e.timeStamp-lastHover>84){
@@ -1922,15 +2157,25 @@ canvas.onpointermove=e=>{
  if(pointers.size===2&&prev>2){setZoom(goal*dist()/prev);pan(dx*.5/zoom,dy*.5/zoom)}
  dirty=true
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(inspectPointer?.id===e.pointerId)inspectPointer=null;pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')};
 canvas.onpointerup=e=>{
+ if(inspecting){releaseLock(e);return}
  const tapped=isTap(pointers.get(e.pointerId),e);
  canvas.onpointercancel(e);
  if(tapped)interact(pickAt(e.clientX,e.clientY))
 };
-canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(goal*Math.exp(-clip(e.deltaY*(e.deltaMode?18:1),-180,180)*.00131),e.clientX-innerWidth*.5,e.clientY-innerHeight*.5)},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(inspecting){rollLock(e);return}if(inspect>0)return;setZoom(goal*Math.exp(-clip(e.deltaY*(e.deltaMode?18:1),-180,180)*.00131),e.clientX-innerWidth*.5,e.clientY-innerHeight*.5)},{passive:false});
 addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(inspecting){
+  if(e.key==='Escape')inspectLock(false);
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft')activeDrum=(activeDrum+(e.key==='ArrowRight'?1:2))%3;
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown')moveDrum(activeDrum,e.key==='ArrowUp'?1:-1);
+  else if(/^[1-9]$/.test(e.key)){
+   const d=Number(e.key)-dialValue(tumblers[activeDrum]);if(d)moveDrum(activeDrum,d);activeDrum=(activeDrum+1)%3
+  }else return;
+  e.preventDefault();return
+ }
  switch(e.key){
   case 'ArrowLeft':az-=.157;break;case 'ArrowRight':az+=.157;break;
   case 'ArrowUp':el=clip(el+.108,.316,1.436);break;case 'ArrowDown':el=clip(el-.108,.316,1.436);break;
@@ -1987,6 +2232,7 @@ function effect(kind){
  }
  const rustle=(a,b,len,at,v)=>play(a,b,len,at,v,'noise');
  switch(kind){
+  case 'click':play(702,307,.065,0,.062,'triangle');play(216,113,.095,.022,.041);break;
   case 'apple':play(309,122,.176,0,.091,'triangle');break;
   case 'hive':
    for(let i=0;i<4;i++)play(214+i*9,346-i*11,1.119,i*.394,.027,'triangle');
@@ -2019,7 +2265,7 @@ function loop(now){
   yaw+=(az-yaw)*k;pitch+=(el-pitch)*k;zoom+=(goal-zoom)*k;
   dirty=Math.abs(toX-panX)+Math.abs(toY-panY)+Math.abs(az-yaw)+Math.abs(el-pitch)+Math.abs(goal-zoom)>.00015;
   if(!dirty){yaw=az;pitch=el;zoom=goal;panX=toX;panY=toY}
-  compose();animate(time);updateInteractions(time,paused?0:dt);draw();
+  tickLock(dt);compose();animate(time);updateInteractions(time,paused?0:dt);draw();
  }
  requestAnimationFrame(loop)
 }

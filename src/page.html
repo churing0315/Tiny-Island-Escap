@@ -36,6 +36,16 @@ button:enabled:active{transform:scale(.93)}
 @media(max-width:850px),(pointer:coarse){.hint{display:none}}
 @media(max-width:650px),(max-height:600px){header{gap:7px;top:max(16px,env(safe-area-inset-top))}.brand{width:44px;height:44px}h1{font-size:20px;margin-bottom:2px}.english{font-size:8px}.actions{gap:8px;top:max(18px,env(safe-area-inset-top))}.actions button{width:40px;height:40px}button svg{width:20px;height:20px}.toolbar{bottom:max(18px,env(safe-area-inset-bottom));padding:3px}.toolbar button{width:40px;height:40px}.toolbar .reset{font-size:14px}}
 @media(max-height:480px) and (min-aspect-ratio: 14/10){.toolbar{bottom:12px;left:auto;right:12px;transform:scale(.86);transform-origin:bottom right}.hint{display:none}}
+
+#lockTools{display:none}
+.examining header,.examining .actions,.examining .hint,.examining .toolbar{display:none}
+.examining canvas{cursor:default}
+.examining canvas.hit{cursor:ns-resize}
+.examining #lockTools{display:block}
+#leaveLock{position:fixed;right:var(--pad);top:max(20px,env(safe-area-inset-top));border-radius:50%;width:44px;height:44px;background:#fff8e9;color:#764424;box-shadow:0 3px 8px #48201630}
+#lockHelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(5%,env(safe-area-inset-bottom));color:#fff8dc;letter-spacing:.06em;font-size:clamp(12px,1.8vw,16px);font-weight:600;background:#382016af;padding:11px 21px;border-radius:32px;pointer-events:none;white-space:nowrap}
+#combination{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+@media(max-height:500px){#lockHelp{bottom:2%;font-size:12px;padding:7px 14px}}
 </style>
 </head>
 <body>
@@ -63,6 +73,11 @@ button:enabled:active{transform:scale(.93)}
 <button id="minus" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
 <i></i><button id="reset" class="reset" title="重置视角 (Home)"><svg viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 2 8M3.5 4.5V10H9"/></svg>重置视角</button>
+</div>
+<div id="lockTools">
+<button id="leaveLock" title="返回小岛 (Esc)" aria-label="返回小岛"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+<div id="lockHelp">滚动或上下滑动调数字　·　点击空白处返回</div>
+<div id="combination" role="status" aria-live="polite">- - -</div>
 </div>
 <div id="notice" role="status"></div>
 <script>
