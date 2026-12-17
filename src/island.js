@@ -1,11 +1,19 @@
-(()=>{
+islandLog.guard('Game','init',()=>{
+islandLog.info('Game','init.start');
 const T=THREE, V=T.Vector3, PI=Math.PI, TAU=PI*2, {sin,cos,sqrt,pow,abs,min,max}=Math;
 const $=id=>document.getElementById(id), canvas=$('view'), clip=(a,l,h)=>min(h,max(l,a));
 let seed=27643;
 function rand(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
 const pick=a=>a[Math.floor(rand(0,a.length))], col=c=>new T.Color(c);
 const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-if(!gl){$('notice').textContent='请使用支持 WebGL 2 的浏览器，并开启硬件加速。';return}
+if(!gl){
+ $('notice').textContent='请使用支持 WebGL 2 的浏览器，并开启硬件加速。';
+ islandLog.error('Game','init','WebGL 2 不可用');return
+}
+const previousLoadError=T.DefaultLoadingManager.onError;
+T.DefaultLoadingManager.onError=function(url){
+ islandLog.resource(url);previousLoadError?.call(this,url)
+};
 const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:false});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFShadowMap;
@@ -1465,6 +1473,7 @@ const dialValue=q=>((q.goal%10)+10)%10;
 function inspectLock(on){
  if(on===inspecting)return;
  inspecting=on;dirty=true;inspectPointer=null;wheelDebt=0;
+ islandLog.action('Puzzle',on?'inspect':'return');
  if(on){
   pointers.clear();canvas.classList.remove('moving');
   toX=panX;toY=panY;goal=zoom;az=yaw;el=pitch
@@ -1482,7 +1491,8 @@ function moveDrum(index,n){
   if(!dialValue(drum))drum.goal+=sign
  }
  dirty=true;enableAudio();effect('click');
- $('combination').textContent=tumblers.map(d=>dialValue(d)||'-').join(' ')
+ $('combination').textContent=tumblers.map(d=>dialValue(d)||'-').join(' ');
+ islandLog.action('Puzzle','dial',{index,value:dialValue(drum),digits:$('combination').textContent})
 }
 function tickLock(dt){
  const old=inspect;
@@ -1529,7 +1539,11 @@ function releaseLock(e){
  const p=inspectPointer;
  if(!p||p.id!==e.pointerId)return;
  dragLock(e);inspectPointer=null;
- if(p.moved)return;
+ if(p.moved){
+  const valid=p.zone?.i>=0;
+  islandLog.action('Interaction','drag',{target:'dial',result:p.steps?'ok':'ignored',reason:p.steps?'':valid?'too short':'outside wheel'});
+  return
+ }
  if(!p.zone){inspectLock(false);return}
  if(p.zone.i>=0)moveDrum(p.zone.i,p.zone.y<.169?-1:1)
 }
@@ -1583,7 +1597,7 @@ const pulse=(u,duration)=>u>0&&u<duration?sin(PI*u/duration):0;
 const plants=new Set(),axisX=new V(1,0,0),axisY=new V(0,1,0),spinQ=new T.Quaternion();
 const pickRay=new T.Raycaster(),localRay=new T.Ray(),inverse=new T.Matrix4(),crossings=[];
 const seaPlane=new T.Plane(axisY,-waterLevel);
-function pickAt(px,py,assist=true){
+function pickAt(px,py,assist=true,candidates){
  const rect=canvas.getBoundingClientRect();
  pickRay.setFromCamera({x:2*(px-rect.left)/rect.width-1,y:1-2*(py-rect.top)/rect.height},camera);
  const water=pickRay.ray.intersectPlane(seaPlane,new V());
@@ -1596,7 +1610,7 @@ function pickAt(px,py,assist=true){
   localRay.copy(pickRay.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
   const geo=mesh.geometry;
   if(!localRay.intersectsBox(geo.boundingBox))continue;
-  for(const item of mesh.userData.ranges){
+  for(const item of candidates?candidates(mesh,localRay):mesh.userData.ranges){
    if(!localRay.intersectsBox(item.bounds))continue;
    geo.setDrawRange(item.start,item.count);
    crossings.length=0;mesh.raycast(pickRay,crossings);
@@ -1611,7 +1625,7 @@ function pickAt(px,py,assist=true){
   const uv=lockCenter.clone().project(camera);
   const x=rect.left+(1+uv.x)*rect.width*.5,y=rect.top+(1-uv.y)*rect.height*.5;
   if(Math.hypot(px-x,py-y)<17){
-   const centerHit=pickAt(x,y,false);
+    const centerHit=pickAt(x,y,false,candidates);
    if(centerHit?.act===lockAction)return centerHit
   }
  }
@@ -1959,20 +1973,26 @@ function flyBees(t){
  }
 }
 let boostAt=-60,windOffset=0,boatAt=-40,smokeAt=-40;
+function blocked(a){
+ if(a?.type==='mail'&&time-letterAt<1.32||a?.type==='hive'&&time-a.at<7.02)return 'cooldown';
+ if(a?.type==='letter'&&(time-letterAt<1.17||collectAt>letterAt))return 'not available';
+}
 function interact(hit){
- const a=hit?.act,p=hit?.point;if(!a)return;
+ const a=hit?.act,p=hit?.point;
+ if(!a){islandLog.debug('Interaction','miss');return}
+ const target=a.catBush?'catBush':a.type;
+ islandLog.action('Interaction','tap',{target});
  if(a.type==='lock'){inspectLock(true);return}
- if(paused)$('pause').click();
- enableAudio();const t=time;
+ if(paused)togglePause();
+ enableAudio();const t=time, reason=blocked(a);
+ if(reason){islandLog.action('Interaction','ignored',{target,reason});return}
  const leafColors=['#8ac742','#4fa544','#cfe659'],petals=['#fff3ce','#ff8471','#ffcf4a'];
  switch(a.type){
   case 'door':a.goal=a.goal?0:1;break;
   case 'mail':
-   if(t-letterAt<1.32)return;
    letterAt=t;a.goal=1;break;
   case 'letter':
-   if(t-letterAt<1.17||collectAt>letterAt)return;
-   collectAt=t;love(letter.position,t);break;
+   collectAt=t;love(letter.position,t);islandLog.action('Interaction','collect',{target:'letter',result:'ok'});break;
   case 'duck':
    for(const duck of ducks){duck.at=t+(a===duck?0:.25);splash(duck.x,.717,duck.z,duck.s*.609,duck.at+.505)}
    love(new V(a.x,1.17,a.z),t+.384);break;
@@ -1985,7 +2005,6 @@ function interact(hit){
    }
    break;
   case 'hive':
-   if(t-a.at<7.02)return;
    a.at=t;break;
   case 'mill':
    windOffset+=spinBoost(t-boostAt);boostAt=t;
@@ -2000,6 +2019,7 @@ function interact(hit){
   case 'cat':petAt=t;love(cat.position.clone().add(new V(0,1,0)),t);break;
   case 'smoke':smokeAt=t;scatter(flue,t,7,petals,.86);break;
  }
+ islandLog.action('Animation','start',{target,goal:a.goal});
  effect(a.type);dirty=true
 }
 function spinBoost(age){return TAU*2.67*ease(age/3.72)}
@@ -2049,7 +2069,7 @@ function compose(){
  for(let v of anchors){
   let h=v.dot(up);low=min(low,h);high=max(high,h);extent=max(extent,abs(v.dot(side)))
  }
- const padB=innerHeight<=480&&aspect>1.4?.083:clip(100/innerHeight+.017,.116,.173);
+ const padB=innerHeight<=510?clip(72/innerHeight,.145,.26):clip(100/innerHeight+.032,.14,.184);
  const padT=.051;
  frame=max(13.34,(high-low)/(1-padT-padB),max(15.6,extent*2.123)/aspect);
  const offset=(high+low)*.5-frame*(padB-padT)*.5;
@@ -2115,7 +2135,7 @@ function pan(dx,dy){
  dirty=true
 }
 function home(){
- az=Math.round(yaw/TAU)*TAU;el=initPitch;setZoom(1)
+ az=Math.round(yaw/TAU)*TAU;el=initPitch;setZoom(1);islandLog.action('Scene','home')
 }
 $('minus').onclick=()=>setZoom(goal/1.189);
 $('plus').onclick=()=>setZoom(goal*1.189);
@@ -2123,7 +2143,9 @@ $('reset').onclick=home;
 function toggle(btn,state,name){
  btn.setAttribute('aria-pressed',String(state));btn.title=name;btn.setAttribute('aria-label',name)
 }
-$('pause').onclick=()=>{paused=!paused;toggle($('pause'),paused,paused?'播放动画':'暂停动画');dirty=true};
+function togglePause(){
+ paused=!paused;dirty=true;islandLog.action('Animation','pause',{paused})
+}
 const pointers=new Map();
 canvas.oncontextmenu=e=>e.preventDefault();
 const dist=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
@@ -2157,10 +2179,16 @@ canvas.onpointermove=e=>{
  if(pointers.size===2&&prev>2){setZoom(goal*dist()/prev);pan(dx*.5/zoom,dy*.5/zoom)}
  dirty=true
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(inspectPointer?.id===e.pointerId)inspectPointer=null;pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+ if(e.type!=='pointerup'&&(pointers.has(e.pointerId)||inspectPointer?.id===e.pointerId))
+  islandLog.action('Interaction','cancel',{reason:e.type});
+ if(inspectPointer?.id===e.pointerId)inspectPointer=null;
+ pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')
+};
 canvas.onpointerup=e=>{
  if(inspecting){releaseLock(e);return}
- const tapped=isTap(pointers.get(e.pointerId),e);
+ const pointer=pointers.get(e.pointerId),tapped=isTap(pointer,e);
+ if(pointer&&!tapped)islandLog.action('Interaction','drag',{target:'camera',result:'end'});
  canvas.onpointercancel(e);
  if(tapped)interact(pickAt(e.clientX,e.clientY))
 };
@@ -2180,6 +2208,7 @@ addEventListener('keydown',e=>{
   case 'ArrowLeft':az-=.157;break;case 'ArrowRight':az+=.157;break;
   case 'ArrowUp':el=clip(el+.108,.316,1.436);break;case 'ArrowDown':el=clip(el-.108,.316,1.436);break;
   case '+':case '=':setZoom(goal*1.189);break;case '-':setZoom(goal/1.189);break;
+  case 'p':case 'P':if(!e.repeat)togglePause();break;
   case 'Home':case '0':home();break;default:return
  }
  e.preventDefault();dirty=true
@@ -2189,7 +2218,7 @@ let audio,master,sounding=true,fxBus,fxNoise;
 function enableAudio(){
  if(!sounding||!window.AudioContext)return;
  if(!audio){
-  try{audio=new AudioContext()}catch{return}
+  try{audio=new AudioContext()}catch(error){islandLog.warn('Audio','init',{},error);return}
   master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
   const noise=audio.createBuffer(1,9*audio.sampleRate,audio.sampleRate),data=noise.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -2206,7 +2235,7 @@ function enableAudio(){
  fxBus.gain.setTargetAtTime(1,audio.currentTime,.025)
 }
 $('sound').onclick=()=>{
- sounding=!sounding;
+ sounding=!sounding;islandLog.action('Audio','toggle',{sounding});
  if(sounding)enableAudio();
  else if(audio)for(const bus of [fxBus,master])bus.gain.setTargetAtTime(0,audio.currentTime,.018);
  toggle($('sound'),sounding,sounding?'\u5173\u95ed\u58f0\u97f3':'\u5f00\u542f\u58f0\u97f3')
@@ -2267,10 +2296,22 @@ function loop(now){
   if(!dirty){yaw=az;pitch=el;zoom=goal;panX=toX;panY=toY}
   tickLock(dt);compose();animate(time);updateInteractions(time,paused?0:dt);draw();
  }
- requestAnimationFrame(loop)
+ requestAnimationFrame(nextFrame)
 }
 window.addEventListener('resize',resize);
-canvas.addEventListener('webglcontextlost',()=>{$('notice').textContent='正在恢复场景…'});
-canvas.addEventListener('webglcontextrestored',()=>{$('notice').textContent='';resize()});
+canvas.addEventListener('webglcontextlost',()=>{$('notice').textContent='正在恢复场景…';islandLog.error('Animation','interrupted','WebGL context lost')});
+canvas.addEventListener('webglcontextrestored',()=>{$('notice').textContent='';resize();islandLog.info('Scene','restored')});
+const nextFrame=islandLog.guard('Animation','frame',loop);
+for(const name of ['onpointerdown','onpointermove','onpointerup'])
+ canvas[name]=islandLog.guard('Interaction',name,canvas[name]);
+islandLog.bind(()=>({
+ phase:inspecting?'密码盒':inspect?'返回小岛':'自由探索',
+ digits:tumblers.map(d=>dialValue(d)||'-').join(''), ducks:ducks.filter(a=>a.q.visible).length,
+ cat:cat.visible,letter:letter.visible,doors:hinges.filter(a=>a!==mailAction).map(a=>a.goal).join(','),
+ falling:falling.size,paused,sounding,yaw:+yaw.toFixed(2),zoom:+zoom.toFixed(2),
+ pitch:+pitch.toFixed(2),time:+time.toFixed(1)
+}));
 resize();loop(last);
+islandLog.info('Game','ready');
+/* DEV_BRIDGE */
 })();

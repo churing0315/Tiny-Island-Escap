@@ -9,11 +9,29 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{overflow:hidden;background:#99ddf1;margin:0;color:var(--ink);font:500 15px/1.2 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;user-select:none}
 canvas{position:fixed;inset:0;cursor:grab;touch-action:none;outline:none;width:100%;height:100%}canvas.hit{cursor:pointer}canvas.moving{cursor:grabbing}
-header,.actions,.toolbar,.hint{position:fixed;display:flex;align-items:center}
-header{left:var(--pad);top:max(26px,env(safe-area-inset-top));gap:12px;pointer-events:none}
-.brand{width:60px;height:60px;filter:drop-shadow(0 3px 2px #21758e25)}
-h1{font-size:27px;letter-spacing:.12em;font-weight:900;margin:0 0 4px;text-shadow:0 2px 0 #fff8;-webkit-text-stroke:.65px}
-.english{font-size:11px;font-weight:800;letter-spacing:.235em;color:#36748a;font-family:Arial,sans-serif}
+.actions,.toolbar,.hint{position:fixed;display:flex;align-items:center}
+#inventory{
+ position:fixed;left:50%;transform:translateX(-50%);
+ bottom:max(clamp(18px,5vh,46px),calc(env(safe-area-inset-bottom) + 8px));
+ width:min(420px,calc(100vw - 32px),max(280px,56.5vh));aspect-ratio:5.55;
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+ gap:clamp(5px,1vh,8px);padding:clamp(7px,1.25vh,10px) clamp(9px,1.65vh,13px);
+ border-radius:clamp(14px,2.6vh,21px);background:
+  repeating-linear-gradient(178deg,transparent 0 6px,#b2642612 7px,transparent 9px 13px),
+  linear-gradient(#ffdc95,#f5ba70 60%,#ecaa60);
+ box-shadow:inset 0 2px 1px #fff2c7,inset 0 -2px 2px #dc8c49,0 4px 0 #b97441,0 8px 12px #22648b42;
+}
+#inventory .slot{
+ border-radius:clamp(9px,1.72vh,14px);
+ background:linear-gradient(#ffe3ae,#fff1cf 72%,#fff5d9);
+ box-shadow:inset 0 2px 4px #99502059,inset 0 0 0 1px #b86b3066,0 1px 1px #ffe8a8;
+}
+@media(orientation:portrait){
+ #inventory{bottom:max(min(7.8vh,54px),calc(env(safe-area-inset-bottom) + 8px))}
+}
+@media(max-height:510px){
+ #inventory{bottom:max(12px,env(safe-area-inset-bottom));width:min(82vw,260px);padding:5px 8px;gap:5px}
+}
 button{font:inherit;cursor:pointer;appearance:none;color:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;background:none;padding:0;transition:transform .16s,background .16s;touch-action:manipulation}
 button:focus-visible{outline:3px solid #f89557;outline-offset:2px}
 button:disabled{opacity:.38;cursor:default}
@@ -22,7 +40,7 @@ button:disabled{opacity:.38;cursor:default}
 button svg,.hint svg{width:23px;height:23px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .actions button{height:48px;width:48px}
 [aria-pressed=false] .on,[aria-pressed=true] .off{display:none}
-.toolbar{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:5px;gap:3px;white-space:nowrap}
+.toolbar{bottom:max(28px,env(safe-area-inset-bottom));right:var(--pad);padding:5px;gap:3px;white-space:nowrap}
 .toolbar button{height:44px;width:46px;border-radius:24px}
 .toolbar i{width:1px;height:21px;background:#acc8cf;margin:0 5px}
 .toolbar .reset{width:auto;gap:8px;padding:0 15px 0 10px;font-size:15px;font-weight:700;letter-spacing:.03em}
@@ -33,12 +51,18 @@ button svg,.hint svg{width:23px;height:23px;stroke:currentColor;stroke-width:2.2
 #notice{position:fixed;width:80%;left:10%;top:46%;text-align:center}
 @media(hover:hover){button:enabled:hover{transform:translateY(-2px);background:#fff}.toolbar button:enabled:hover{background:#dff5f8}}
 button:enabled:active{transform:scale(.93)}
-@media(max-width:850px),(pointer:coarse){.hint{display:none}}
-@media(max-width:650px),(max-height:600px){header{gap:7px;top:max(16px,env(safe-area-inset-top))}.brand{width:44px;height:44px}h1{font-size:20px;margin-bottom:2px}.english{font-size:8px}.actions{gap:8px;top:max(18px,env(safe-area-inset-top))}.actions button{width:40px;height:40px}button svg{width:20px;height:20px}.toolbar{bottom:max(18px,env(safe-area-inset-bottom));padding:3px}.toolbar button{width:40px;height:40px}.toolbar .reset{font-size:14px}}
-@media(max-height:480px) and (min-aspect-ratio: 14/10){.toolbar{bottom:12px;left:auto;right:12px;transform:scale(.86);transform-origin:bottom right}.hint{display:none}}
+@media(max-width:1100px),(pointer:coarse){.hint{display:none}}
+@media(max-width:1020px),(max-height:600px){
+ .actions{top:max(14px,env(safe-area-inset-top))}
+ .actions button{width:40px;height:40px}
+ button svg{width:20px;height:20px}
+ .toolbar{bottom:max(18px,env(safe-area-inset-bottom));padding:3px}
+ .toolbar button,.toolbar .reset{width:40px;height:40px;padding:0;font-size:0;gap:0}
+}
+@media(max-width:800px){.toolbar{display:none}}
 
 #lockTools{display:none}
-.examining header,.examining .actions,.examining .hint,.examining .toolbar{display:none}
+.examining #inventory,.examining .actions,.examining .hint,.examining .toolbar{display:none}
 .examining canvas{cursor:default}
 .examining canvas.hit{cursor:ns-resize}
 .examining #lockTools{display:block}
@@ -50,23 +74,13 @@ button:enabled:active{transform:scale(.93)}
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="三维风车小岛，可拖动旋转、滚轮缩放，也可用方向键、加减键和 Home 键控制。"></canvas>
-<header>
-<svg class="brand" viewBox="0 0 64 64" aria-hidden="true">
-<path fill="#fffdf3" d="M33 2c6 0 7 5 10 9 7-5 10-1 15 6 4 6 3 10-3 14l-7 4 4 6c14 2 13 12 5 16-12 7-39 8-51 0-7-4-7-12 3-15l5-6C1 37 0 26 6 17l2-3c3-4 8-4 12-2C23 9 27 2 33 2Z"/>
-<path d="M20 47l5-21h14l5 21z" fill="#f5bf72"/><path d="M24 47l4-20h8l3 20" fill="#fff0b7"/>
-<path d="M28 46v-6a4 4 0 0 1 8 0v6" fill="#845543"/>
-<path fill="#8bc756" d="M6 48q8-10 17-5 10 5 20 0 9-5 15 5-26 13-52 0Z"/>
-<path d="M8 51q24 8 48 0" fill="none" stroke="#36b6ce" stroke-width="5" stroke-linecap="round"/>
-<g transform="translate(32,24) rotate(-30)">
-<g id="sail"><path d="M-2 0v-17q0-3 3-3h6q3 0 2 4L5-6z" fill="#ee6250"/></g><use href="#sail" transform="rotate(90)"/><use href="#sail" transform="rotate(180)"/><use href="#sail" transform="rotate(270)"/>
-<circle r="5" fill="#ffda70" stroke="#fff5cf" stroke-width="2"/></g>
-</svg>
-<div><h1>风车小岛</h1><div class="english">CLOVER COVE</div></div>
-</header>
+<div id="inventory" role="group" aria-label="道具栏，六个空位">
+ <div class="slot"></div><div class="slot"></div><div class="slot"></div>
+ <div class="slot"></div><div class="slot"></div><div class="slot"></div>
+</div>
 <div class="actions">
 <button id="sound" aria-pressed="true" title="关闭声音" aria-label="关闭声音">
 <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg></button>
-<button id="pause" aria-pressed="false" title="暂停动画" aria-label="暂停动画"><svg viewBox="0 0 24 24" fill="currentColor"><g class="off" stroke-width="4.5"><path d="M8 5.5v13M16 5.5v13"/></g><path class="on" fill="currentColor" d="M6 4.8q0-1 1-.5L20 12 7 19.7q-1 .5-1-.5z"/></svg></button>
 </div>
 <div class="hint"><svg viewBox="0 0 20 24"><rect x="3" y="1.5" width="14" height="21" rx="7"/><path d="M10 6v4"/></svg>点击探索<span></span>拖拽旋转<span></span><div id="gesture">滚轮缩放</div></div>
 <div class="toolbar" role="group" aria-label="视角">
@@ -80,6 +94,121 @@ button:enabled:active{transform:scale(.93)}
 <div id="combination" role="status" aria-live="polite">- - -</div>
 </div>
 <div id="notice" role="status"></div>
+<script>
+// Shared by the offline builds and Node tests. No network or persistent storage.
+function createIslandLogger({level='WARN',now=Date.now}={}){
+ const levels=['DEBUG','INFO','WARN','ERROR'], threshold=levels.indexOf(level);
+ const slots=Array(200), encoder=new TextEncoder(), handled=new WeakSet();
+ const size=row=>encoder.encode(JSON.stringify(row)).length;
+ const limit=96*1024;
+ let head=0,count=0,bytes=0,readState=()=>({phase:'初始化'});
+ const recent=[];
+ const cut=(v,n)=>String(v??'').slice(0,n);
+ function fields(data){
+  const out=Object.create(null);
+  if(!data||typeof data!=='object'||Array.isArray(data)||ArrayBuffer.isView(data))return out;
+  let n=0;
+  for(const key in data){
+   if(++n>16)break;
+   if(!Object.hasOwn(data,key))continue;
+   const v=data[key];
+   if(['boolean','number','string'].includes(typeof v)&&!/^data:|^blob:/.test(v))
+    out[cut(key,32)]=typeof v==='string'?cut(v,96):v
+  }
+  return out
+ }
+ function state(){
+  try{return fields(readState())}catch{return {phase:'状态读取失败'}}
+ }
+ const entryAt=i=>slots[(head+i)%slots.length];
+ function discard(){
+  bytes-=slots[head].size;slots[head]=undefined;
+  head=(head+1)%slots.length;count--
+ }
+ function record(level,module,event,data,error){
+  if(levels.indexOf(level)<threshold)return;
+  try{
+   const at=now(),fault=level==='ERROR'||level==='WARN';
+   const row={at,level,module:cut(module,32),event:cut(event,56),data:fields(data)};
+   if(fault){
+    const message=error?.message??error??data?.reason;
+    row.reason=typeof message==='object'?'非文本异常':cut(message,320);
+    const key=JSON.stringify([level,row.module,row.event,row.reason,row.data.source]);
+    // Fixed window from the first occurrence. No unbounded index of error keys.
+    for(let i=count-1;i>=0;i--){
+     const slot=entryAt(i);
+     if(at-slot.row.at>3000)break;
+     if(slot.key===key){
+      slot.row.count++;slot.row.last=at;
+      const updated=size(slot.row);bytes+=updated-slot.size;slot.size=updated;
+      while(bytes>limit)discard();
+      return
+     }
+    }
+    row.count=1;row.last=at;
+    row.stack=cut(error?.stack,720);row.recent=recent.slice(-5);row.state=state();
+    append(row,key)
+   }else append(row)
+  }catch{} // Diagnostics must never replace a game exception.
+ }
+ function append(row,key){
+  let length=size(row);
+  if(length>3000){
+   row.data={truncated:true};
+   if(size(row)>3000)row.stack=cut(row.stack,160);
+   if(size(row)>3000)row.state={phase:cut(row.state?.phase,32)};
+   if(size(row)>3000)row.recent=row.recent?.slice(-1);
+   if(size(row)>3000){row.reason=cut(row.reason,150);delete row.stack}
+   length=size(row);
+   if(length>3060)return
+  }
+  while(count===slots.length||bytes+length>limit)discard();
+  slots[(head+count)%slots.length]={row,key,size:length};
+  bytes+=length;count++
+ }
+ function action(module,event,data={}){
+  recent.push(cut(module+'.'+event+(data.target?' '+data.target:''),64));
+  if(recent.length>5)recent.shift();
+  record('INFO',module,event,data)
+ }
+ function failure(module,event,error,data){
+  if(error&&typeof error==='object'){
+   if(handled.has(error))return;
+   handled.add(error);queueMicrotask(()=>handled.delete(error))
+  }
+  record('ERROR',module,event,data,error)
+ }
+ function guard(module,event,fn){
+  return function(...args){
+   try{return fn.apply(this,args)}
+   catch(error){failure(module,event,error);throw error}
+  }
+ }
+ function listen(win){
+  win.addEventListener('error',e=>{
+   const node=e.target;
+   if(node&&node!==win){
+    if(!/^(IMG|SCRIPT|AUDIO|VIDEO|LINK|SOURCE)$/.test(node.tagName))return;
+    resource(node.currentSrc||node.src||node.href,node.tagName);
+   }else failure('Game','runtime',e.error??e.message,{line:e.lineno,column:e.colno})
+  },true);
+  win.addEventListener('unhandledrejection',e=>failure('Game','promise',e.reason))
+ }
+ function resource(url,kind='Three'){
+  const source=/^(data:|blob:)/i.test(url)?'embedded':String(url||'').split(/[?#]/)[0].split(/[\\/]/).pop();
+  record('ERROR','Scene','resource',{source,kind},'资源加载失败 '+kind)
+ }
+ return {
+  bind:fn=>{readState=fn},state,action,guard,listen,resource,
+  debug:(m,e,d)=>record('DEBUG',m,e,d),info:(m,e,d)=>record('INFO',m,e,d),
+  warn:(m,e,d,err)=>record('WARN',m,e,d,err),error:(m,e,err,d)=>record('ERROR',m,e,d,err),
+  list:(n=count)=>Array.from({length:Math.min(n,count)},(_,i)=>structuredClone(entryAt(Math.max(0,count-n)+i).row))
+ }
+}
+
+const islandLog=createIslandLogger({level:'WARN'});
+islandLog.listen(window);
+</script>
 <script>
 /*
 The MIT License
@@ -116,14 +245,22 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 </script>
 <script>
 'use strict';
-(()=>{
+islandLog.guard('Game','init',()=>{
+islandLog.info('Game','init.start');
 const T=THREE, V=T.Vector3, PI=Math.PI, TAU=PI*2, {sin,cos,sqrt,pow,abs,min,max}=Math;
 const $=id=>document.getElementById(id), canvas=$('view'), clip=(a,l,h)=>min(h,max(l,a));
 let seed=27643;
 function rand(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
 const pick=a=>a[Math.floor(rand(0,a.length))], col=c=>new T.Color(c);
 const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-if(!gl){$('notice').textContent='请使用支持 WebGL 2 的浏览器，并开启硬件加速。';return}
+if(!gl){
+ $('notice').textContent='请使用支持 WebGL 2 的浏览器，并开启硬件加速。';
+ islandLog.error('Game','init','WebGL 2 不可用');return
+}
+const previousLoadError=T.DefaultLoadingManager.onError;
+T.DefaultLoadingManager.onError=function(url){
+ islandLog.resource(url);previousLoadError?.call(this,url)
+};
 const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:false});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFShadowMap;
@@ -1583,6 +1720,7 @@ const dialValue=q=>((q.goal%10)+10)%10;
 function inspectLock(on){
  if(on===inspecting)return;
  inspecting=on;dirty=true;inspectPointer=null;wheelDebt=0;
+ islandLog.action('Puzzle',on?'inspect':'return');
  if(on){
   pointers.clear();canvas.classList.remove('moving');
   toX=panX;toY=panY;goal=zoom;az=yaw;el=pitch
@@ -1600,7 +1738,8 @@ function moveDrum(index,n){
   if(!dialValue(drum))drum.goal+=sign
  }
  dirty=true;enableAudio();effect('click');
- $('combination').textContent=tumblers.map(d=>dialValue(d)||'-').join(' ')
+ $('combination').textContent=tumblers.map(d=>dialValue(d)||'-').join(' ');
+ islandLog.action('Puzzle','dial',{index,value:dialValue(drum),digits:$('combination').textContent})
 }
 function tickLock(dt){
  const old=inspect;
@@ -1647,7 +1786,11 @@ function releaseLock(e){
  const p=inspectPointer;
  if(!p||p.id!==e.pointerId)return;
  dragLock(e);inspectPointer=null;
- if(p.moved)return;
+ if(p.moved){
+  const valid=p.zone?.i>=0;
+  islandLog.action('Interaction','drag',{target:'dial',result:p.steps?'ok':'ignored',reason:p.steps?'':valid?'too short':'outside wheel'});
+  return
+ }
  if(!p.zone){inspectLock(false);return}
  if(p.zone.i>=0)moveDrum(p.zone.i,p.zone.y<.169?-1:1)
 }
@@ -1701,7 +1844,7 @@ const pulse=(u,duration)=>u>0&&u<duration?sin(PI*u/duration):0;
 const plants=new Set(),axisX=new V(1,0,0),axisY=new V(0,1,0),spinQ=new T.Quaternion();
 const pickRay=new T.Raycaster(),localRay=new T.Ray(),inverse=new T.Matrix4(),crossings=[];
 const seaPlane=new T.Plane(axisY,-waterLevel);
-function pickAt(px,py,assist=true){
+function pickAt(px,py,assist=true,candidates){
  const rect=canvas.getBoundingClientRect();
  pickRay.setFromCamera({x:2*(px-rect.left)/rect.width-1,y:1-2*(py-rect.top)/rect.height},camera);
  const water=pickRay.ray.intersectPlane(seaPlane,new V());
@@ -1714,7 +1857,7 @@ function pickAt(px,py,assist=true){
   localRay.copy(pickRay.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
   const geo=mesh.geometry;
   if(!localRay.intersectsBox(geo.boundingBox))continue;
-  for(const item of mesh.userData.ranges){
+  for(const item of candidates?candidates(mesh,localRay):mesh.userData.ranges){
    if(!localRay.intersectsBox(item.bounds))continue;
    geo.setDrawRange(item.start,item.count);
    crossings.length=0;mesh.raycast(pickRay,crossings);
@@ -1729,7 +1872,7 @@ function pickAt(px,py,assist=true){
   const uv=lockCenter.clone().project(camera);
   const x=rect.left+(1+uv.x)*rect.width*.5,y=rect.top+(1-uv.y)*rect.height*.5;
   if(Math.hypot(px-x,py-y)<17){
-   const centerHit=pickAt(x,y,false);
+    const centerHit=pickAt(x,y,false,candidates);
    if(centerHit?.act===lockAction)return centerHit
   }
  }
@@ -2077,20 +2220,26 @@ function flyBees(t){
  }
 }
 let boostAt=-60,windOffset=0,boatAt=-40,smokeAt=-40;
+function blocked(a){
+ if(a?.type==='mail'&&time-letterAt<1.32||a?.type==='hive'&&time-a.at<7.02)return 'cooldown';
+ if(a?.type==='letter'&&(time-letterAt<1.17||collectAt>letterAt))return 'not available';
+}
 function interact(hit){
- const a=hit?.act,p=hit?.point;if(!a)return;
+ const a=hit?.act,p=hit?.point;
+ if(!a){islandLog.debug('Interaction','miss');return}
+ const target=a.catBush?'catBush':a.type;
+ islandLog.action('Interaction','tap',{target});
  if(a.type==='lock'){inspectLock(true);return}
- if(paused)$('pause').click();
- enableAudio();const t=time;
+ if(paused)togglePause();
+ enableAudio();const t=time, reason=blocked(a);
+ if(reason){islandLog.action('Interaction','ignored',{target,reason});return}
  const leafColors=['#8ac742','#4fa544','#cfe659'],petals=['#fff3ce','#ff8471','#ffcf4a'];
  switch(a.type){
   case 'door':a.goal=a.goal?0:1;break;
   case 'mail':
-   if(t-letterAt<1.32)return;
    letterAt=t;a.goal=1;break;
   case 'letter':
-   if(t-letterAt<1.17||collectAt>letterAt)return;
-   collectAt=t;love(letter.position,t);break;
+   collectAt=t;love(letter.position,t);islandLog.action('Interaction','collect',{target:'letter',result:'ok'});break;
   case 'duck':
    for(const duck of ducks){duck.at=t+(a===duck?0:.25);splash(duck.x,.717,duck.z,duck.s*.609,duck.at+.505)}
    love(new V(a.x,1.17,a.z),t+.384);break;
@@ -2103,7 +2252,6 @@ function interact(hit){
    }
    break;
   case 'hive':
-   if(t-a.at<7.02)return;
    a.at=t;break;
   case 'mill':
    windOffset+=spinBoost(t-boostAt);boostAt=t;
@@ -2118,6 +2266,7 @@ function interact(hit){
   case 'cat':petAt=t;love(cat.position.clone().add(new V(0,1,0)),t);break;
   case 'smoke':smokeAt=t;scatter(flue,t,7,petals,.86);break;
  }
+ islandLog.action('Animation','start',{target,goal:a.goal});
  effect(a.type);dirty=true
 }
 function spinBoost(age){return TAU*2.67*ease(age/3.72)}
@@ -2167,7 +2316,7 @@ function compose(){
  for(let v of anchors){
   let h=v.dot(up);low=min(low,h);high=max(high,h);extent=max(extent,abs(v.dot(side)))
  }
- const padB=innerHeight<=480&&aspect>1.4?.083:clip(100/innerHeight+.017,.116,.173);
+ const padB=innerHeight<=510?clip(72/innerHeight,.145,.26):clip(100/innerHeight+.032,.14,.184);
  const padT=.051;
  frame=max(13.34,(high-low)/(1-padT-padB),max(15.6,extent*2.123)/aspect);
  const offset=(high+low)*.5-frame*(padB-padT)*.5;
@@ -2233,7 +2382,7 @@ function pan(dx,dy){
  dirty=true
 }
 function home(){
- az=Math.round(yaw/TAU)*TAU;el=initPitch;setZoom(1)
+ az=Math.round(yaw/TAU)*TAU;el=initPitch;setZoom(1);islandLog.action('Scene','home')
 }
 $('minus').onclick=()=>setZoom(goal/1.189);
 $('plus').onclick=()=>setZoom(goal*1.189);
@@ -2241,7 +2390,9 @@ $('reset').onclick=home;
 function toggle(btn,state,name){
  btn.setAttribute('aria-pressed',String(state));btn.title=name;btn.setAttribute('aria-label',name)
 }
-$('pause').onclick=()=>{paused=!paused;toggle($('pause'),paused,paused?'播放动画':'暂停动画');dirty=true};
+function togglePause(){
+ paused=!paused;dirty=true;islandLog.action('Animation','pause',{paused})
+}
 const pointers=new Map();
 canvas.oncontextmenu=e=>e.preventDefault();
 const dist=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
@@ -2275,10 +2426,16 @@ canvas.onpointermove=e=>{
  if(pointers.size===2&&prev>2){setZoom(goal*dist()/prev);pan(dx*.5/zoom,dy*.5/zoom)}
  dirty=true
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(inspectPointer?.id===e.pointerId)inspectPointer=null;pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+ if(e.type!=='pointerup'&&(pointers.has(e.pointerId)||inspectPointer?.id===e.pointerId))
+  islandLog.action('Interaction','cancel',{reason:e.type});
+ if(inspectPointer?.id===e.pointerId)inspectPointer=null;
+ pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')
+};
 canvas.onpointerup=e=>{
  if(inspecting){releaseLock(e);return}
- const tapped=isTap(pointers.get(e.pointerId),e);
+ const pointer=pointers.get(e.pointerId),tapped=isTap(pointer,e);
+ if(pointer&&!tapped)islandLog.action('Interaction','drag',{target:'camera',result:'end'});
  canvas.onpointercancel(e);
  if(tapped)interact(pickAt(e.clientX,e.clientY))
 };
@@ -2298,6 +2455,7 @@ addEventListener('keydown',e=>{
   case 'ArrowLeft':az-=.157;break;case 'ArrowRight':az+=.157;break;
   case 'ArrowUp':el=clip(el+.108,.316,1.436);break;case 'ArrowDown':el=clip(el-.108,.316,1.436);break;
   case '+':case '=':setZoom(goal*1.189);break;case '-':setZoom(goal/1.189);break;
+  case 'p':case 'P':if(!e.repeat)togglePause();break;
   case 'Home':case '0':home();break;default:return
  }
  e.preventDefault();dirty=true
@@ -2307,7 +2465,7 @@ let audio,master,sounding=true,fxBus,fxNoise;
 function enableAudio(){
  if(!sounding||!window.AudioContext)return;
  if(!audio){
-  try{audio=new AudioContext()}catch{return}
+  try{audio=new AudioContext()}catch(error){islandLog.warn('Audio','init',{},error);return}
   master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
   const noise=audio.createBuffer(1,9*audio.sampleRate,audio.sampleRate),data=noise.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -2324,7 +2482,7 @@ function enableAudio(){
  fxBus.gain.setTargetAtTime(1,audio.currentTime,.025)
 }
 $('sound').onclick=()=>{
- sounding=!sounding;
+ sounding=!sounding;islandLog.action('Audio','toggle',{sounding});
  if(sounding)enableAudio();
  else if(audio)for(const bus of [fxBus,master])bus.gain.setTargetAtTime(0,audio.currentTime,.018);
  toggle($('sound'),sounding,sounding?'\u5173\u95ed\u58f0\u97f3':'\u5f00\u542f\u58f0\u97f3')
@@ -2385,12 +2543,24 @@ function loop(now){
   if(!dirty){yaw=az;pitch=el;zoom=goal;panX=toX;panY=toY}
   tickLock(dt);compose();animate(time);updateInteractions(time,paused?0:dt);draw();
  }
- requestAnimationFrame(loop)
+ requestAnimationFrame(nextFrame)
 }
 window.addEventListener('resize',resize);
-canvas.addEventListener('webglcontextlost',()=>{$('notice').textContent='正在恢复场景…'});
-canvas.addEventListener('webglcontextrestored',()=>{$('notice').textContent='';resize()});
+canvas.addEventListener('webglcontextlost',()=>{$('notice').textContent='正在恢复场景…';islandLog.error('Animation','interrupted','WebGL context lost')});
+canvas.addEventListener('webglcontextrestored',()=>{$('notice').textContent='';resize();islandLog.info('Scene','restored')});
+const nextFrame=islandLog.guard('Animation','frame',loop);
+for(const name of ['onpointerdown','onpointermove','onpointerup'])
+ canvas[name]=islandLog.guard('Interaction',name,canvas[name]);
+islandLog.bind(()=>({
+ phase:inspecting?'密码盒':inspect?'返回小岛':'自由探索',
+ digits:tumblers.map(d=>dialValue(d)||'-').join(''), ducks:ducks.filter(a=>a.q.visible).length,
+ cat:cat.visible,letter:letter.visible,doors:hinges.filter(a=>a!==mailAction).map(a=>a.goal).join(','),
+ falling:falling.size,paused,sounding,yaw:+yaw.toFixed(2),zoom:+zoom.toFixed(2),
+ pitch:+pitch.toFixed(2),time:+time.toFixed(1)
+}));
 resize();loop(last);
+islandLog.info('Game','ready');
+
 })();
 
 </script>
