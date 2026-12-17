@@ -13,7 +13,7 @@ function diagnosis(log,env){
   ...faults.map(r=>(label(r)+' ×'+r.count+' '+r.reason+' '+brief(r)).slice(0,198)),
   faults[0]?.stack?.split('\n').slice(1,3).join('\n').slice(0,190),
   '状态 '+JSON.stringify(s).slice(0,350),
-  '物品栏 / 未满足任务条件：当前版本未实现',
+  '道具 '+(s.inventory||'空')+' · 待完成 '+(s.pending||'无'),
   '环境 '+env.slice(0,140),
   '操作（新到旧）',
   ...actions.map(r=>(label(r)+' '+brief(r)).slice(0,75))
@@ -51,7 +51,7 @@ function installIslandTools(log){
  </div>
  <button id="restart">重置游戏</button>
  <label><input id="heat" type="checkbox"> 交互热区</label>
- <small>绿 · 点击　蓝 · 滚轮拖拽　红 · 受限<br>色块为分批采样，指针标签为实时判定。收起后仍可检查，按 H 关闭热区。</small>
+ <small>绿 · 点击　蓝 · 拖拽　黄 · 可投放　红 · 受限<br>色块为分批采样，指针标签为实时判定。收起后仍可检查，按 H 关闭热区。</small>
  <details open><summary>近期日志</summary><pre id="records"></pre></details>
  </section>`;
  document.body.append(panel);
@@ -63,6 +63,8 @@ function installIslandTools(log){
    [s.phase+'  '+s.digits+'  '+(s.paused?'暂停':'运行')+'  '+(s.sounding?'有声':'静音'),
     '鸭子 '+s.ducks+'  猫 '+(s.cat?'可见':'隐藏')+'  信件 '+(s.letter?'可见':'隐藏'),
     '门目标 '+s.doors+'  落果 '+s.falling,
+    '道具 '+s.inventory,'待完成 '+s.pending,'风车 '+s.mill+'  投料 '+s.inputs,
+    '掀布 '+s.cloth+'/3  锯线 % '+s.craft+'  船长 '+s.captain,
     '视角 '+s.yaw+' / '+s.pitch+'  缩放 '+s.zoom].join('\n'):s.phase;
   get('records').textContent=log.list(12).reverse().map(r=>
    r.level+' '+r.module+'.'+r.event+' '+(r.reason||JSON.stringify(r.data))+(r.count>1?' ×'+r.count:'')).join('\n')
@@ -117,7 +119,7 @@ function showHits(game){
  layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:2;pointer-events:none';
  tip.style.cssText='position:fixed;z-index:3;pointer-events:none;background:#092935ed;padding:4px 8px;border-radius:6px;font:13px monospace';
  tip.hidden=true;document.body.append(layer,tip);
- const ctx=layer.getContext('2d'),colors={sea:'#47e99424',click:'#22eb7378',drag:'#2c8fff99',blocked:'#ff353590'};
+ const ctx=layer.getContext('2d'),colors={drop:'#ffe24ca1',sea:'#47e99424',click:'#22eb7378',drag:'#2c8fff99',blocked:'#ff353590'};
  const pointer=document.getElementById('view'),index=game.index();
  function cell(col,row,w,h){
   const [kind]=game.probe((col+.5)*innerWidth/w,(row+.5)*innerHeight/h,index);

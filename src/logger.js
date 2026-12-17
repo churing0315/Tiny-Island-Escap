@@ -7,12 +7,12 @@ function createIslandLogger({level='WARN',now=Date.now}={}){
  let head=0,count=0,bytes=0,readState=()=>({phase:'初始化'});
  const recent=[];
  const cut=(v,n)=>String(v??'').slice(0,n);
- function fields(data){
+ function fields(data,maxFields=16){
   const out=Object.create(null);
   if(!data||typeof data!=='object'||Array.isArray(data)||ArrayBuffer.isView(data))return out;
   let n=0;
   for(const key in data){
-   if(++n>16)break;
+   if(++n>maxFields)break;
    if(!Object.hasOwn(data,key))continue;
    const v=data[key];
    if(['boolean','number','string'].includes(typeof v)&&!/^data:|^blob:/.test(v))
@@ -21,7 +21,7 @@ function createIslandLogger({level='WARN',now=Date.now}={}){
   return out
  }
  function state(){
-  try{return fields(readState())}catch{return {phase:'状态读取失败'}}
+  try{return fields(readState(),20)}catch{return {phase:'状态读取失败'}}
  }
  const entryAt=i=>slots[(head+i)%slots.length];
  function discard(){

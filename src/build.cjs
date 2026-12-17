@@ -7,7 +7,13 @@ function build(dev=false){
  const bootstrap=read('logger.js')+
   "\nconst islandLog=createIslandLogger({level:'"+(dev?'DEBUG':'WARN')+"'});\nislandLog.listen(window);\n"+
   (dev?read('debug.js')+'\nconst islandTools=installIslandTools(islandLog);\n':'');
- const scene=read('island.js').replace('/* DEV_BRIDGE */',()=>dev?read('bridge.js'):'');
+ const gameplay=['props.js','captain.js','sheets.js','tray.js','play.js'].map(read).join('\n');
+ const clips={};
+ for(const name of ['Lock','Unlock','animalese_cat_hungry','animalese_nooar']){
+  clips[name]=fs.readFileSync(path.join(__dirname,'audio',name+'.wav')).toString('base64')
+ }
+ const scene=read('island.js').replace('{/* AUDIO */}',()=>JSON.stringify(clips))
+  .replace('/* QUEST */',()=>gameplay).replace('/* DEV_BRIDGE */',()=>dev?read('bridge.js'):'');
  return read('page.html').replace('/* THREE */',()=>bootstrap+'</script>\n<script>\n'+lib).replace('/* SCENE */',()=>scene)
 }
 if(require.main===module){

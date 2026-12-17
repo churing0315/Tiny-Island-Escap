@@ -70,11 +70,55 @@ button:enabled:active{transform:scale(.93)}
 #lockHelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(5%,env(safe-area-inset-bottom));color:#fff8dc;letter-spacing:.06em;font-size:clamp(12px,1.8vw,16px);font-weight:600;background:#382016af;padding:11px 21px;border-radius:32px;pointer-events:none;white-space:nowrap}
 #combination{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
 @media(max-height:500px){#lockHelp{bottom:2%;font-size:12px;padding:7px 14px}}
+[hidden]{display:none!important}
+.slot{display:grid;place-items:center;touch-action:none;min-height:0;position:relative}
+.slot:not([data-item=""]){cursor:grab}
+#trayModels{position:fixed;inset:auto;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 1px #6a341d57)}
+.examining #trayModels,.overlay #trayModels,.sailing #trayModels{display:none}
+.pager,.back{position:absolute;background:#fff5d9;color:#805029;box-shadow:0 3px 0 #c28047,0 5px 8px #54361c44;font:bold 28px/1 Arial;border-radius:50%}
+.pager{width:32px;height:32px;top:calc(50% - 16px);z-index:1}
+#prevItems{left:-22px}#nextItems{right:-22px}
+@media(max-width:460px){#inventory:has(.pager:not([hidden])){width:calc(100vw - 68px)}}
+.dragItem{position:fixed;width:64px;height:64px;transform:translate(-50%,-86%);pointer-events:none;z-index:8;filter:drop-shadow(0 5px 4px #58361066)}
+.dragItem.accept{border-radius:50%;box-shadow:0 0 12px #fffac3,inset 0 0 10px #fff}
+.sailing .actions,.sailing .toolbar,.sailing .hint,.sailing #inventory,.overlay .toolbar,.overlay .hint,.overlay #inventory{display:none}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;background:#142e3587;backdrop-filter:blur(4px);z-index:6;animation:appear .27s ease}
+@keyframes appear{from{opacity:0}}
+.back{width:42px;height:42px;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+#paper article{position:relative;width:min(90vw,86vh,630px);color:#4a321e;text-align:center;padding:min(3vw,2.8vh,18px);background:
+ linear-gradient(90deg,transparent 48%,#8c52211c 49.85%,#ffeab5a1 50.3%,transparent 52%),
+ radial-gradient(ellipse,#fff4cf,#ebd6a6 76%,#c79054);
+ box-shadow:0 3px 0 #bb9055,0 20px 48px #2e211b66;transform:rotate(-1deg);font:600 min(1.9vw,1.7vh,13px) Georgia,serif}
+.mast{padding:.36em;letter-spacing:.16em;border-top:3px double;border-bottom:1px solid}
+#paper h1{margin:.17em 0;font-size:3.28em;letter-spacing:-.045em;font-weight:900;line-height:1.12}
+.newsrow{display:grid;grid-template-columns:1fr 3.15fr 1fr;gap:2%;border-block:3px double;padding:2% 0}
+.newsrow i,article footer{display:block;filter:blur(.8px);opacity:.6;background:repeating-linear-gradient(#604d37 0 .15em,transparent .15em .47em);overflow:hidden}
+.newsrow i:before{content:"";display:block;height:30%;margin:101% 0 11%;background:linear-gradient(25deg,#554533,transparent 69%),radial-gradient(circle at 68% 23%,#edcd94 12%,transparent 13%),#b3a47d;border-block:.45em solid #ecdaaf}
+.newsrow i:last-child:before{margin-top:12%}
+article footer{margin-top:1.5%;height:2em}
+.recipe{border-inline:1px solid #765336;display:flex;flex-direction:column;align-items:center;filter:sepia(.36)}
+.raw{display:flex;justify-content:space-around;width:100%}
+.raw svg{width:24%}.recipe>svg{width:100%}.millpic,.product{width:31%;line-height:0}.down{font:900 3.4em/.88 Georgia}
+#board{width:min(96vw,100vh,710px);max-height:86vh;overflow:visible;touch-action:none;cursor:grab;filter:drop-shadow(0 12px 17px #3a241557)}
+#board:active{cursor:grabbing}
+#finishedOar,#secondOar{transform-origin:275px 231px;transition:transform .48s ease-out}
+#secondOar{visibility:hidden}
+#board.done #secondOar{visibility:visible;transform:translateX(121px) rotate(9deg)}
+#board.done #finishedOar{transform:translateX(-121px) rotate(-9deg)}
+#board.done .guide,#board.done .kerf{visibility:hidden}
+.scrap{transition:transform .63s ease-in,opacity .58s;transform-origin:50% 80%}
+.scrap.cut{opacity:0;transform:translate(-125px,123px) rotate(-22deg)}
+#handSaw{filter:drop-shadow(2px 5px 4px #5f341670)}
+#craft p{position:absolute;bottom:2%;margin:0;padding:8px 19px;background:#47260dd6;border-radius:28px;font-size:clamp(12px,2.1vh,16px);color:#fff4d3;pointer-events:none}
+#end{background:linear-gradient(#20445711,#27577166);backdrop-filter:none;animation:appear 1.2s}
+#replay{background:var(--glass);padding:15px 34px;border-radius:32px;box-shadow:var(--depth);font-size:18px;font-weight:bold}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="三维风车小岛，可拖动旋转、滚轮缩放，也可用方向键、加减键和 Home 键控制。"></canvas>
-<div id="inventory" role="group" aria-label="道具栏，六个空位">
+<div id="inventory" role="group" aria-label="道具栏">
+ <button class="pager" id="prevItems" aria-label="上一页" hidden>‹</button>
+ <button class="pager" id="nextItems" aria-label="下一页" hidden>›</button>
  <div class="slot"></div><div class="slot"></div><div class="slot"></div>
  <div class="slot"></div><div class="slot"></div><div class="slot"></div>
 </div>
@@ -88,6 +132,13 @@ button:enabled:active{transform:scale(.93)}
 <button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
 <i></i><button id="reset" class="reset" title="重置视角 (Home)"><svg viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 2 8M3.5 4.5V10H9"/></svg>重置视角</button>
 </div>
+<div id="paper" class="sheet" role="dialog" aria-label="报纸" hidden></div>
+<div id="craft" class="sheet" role="dialog" aria-label="制作一对勺子船桨" hidden>
+ <svg id="board" viewBox="0 0 550 462" aria-label="沿两条虚线拖动锯子"></svg>
+ <button class="back" aria-label="回到小岛">×</button>
+ <p>从圆点开始，沿虚线拖动锯子</p>
+</div>
+<div id="end" class="sheet" hidden><button id="replay">重新开始</button></div>
 <div id="lockTools">
 <button id="leaveLock" title="返回小岛 (Esc)" aria-label="返回小岛"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
 <div id="lockHelp">滚动或上下滑动调数字　·　点击空白处返回</div>
