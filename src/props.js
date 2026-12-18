@@ -104,62 +104,51 @@ ball(feedPile,'#efaa31',0,.528,0,.578,.139,.243);
 combine(feedPile);
 const duckBag=sack('duckFood',0,'#f3ba41'),catSack=sack('catFood',.31,'#54bda2');
 duckBag.visible=catSack.visible=false;
-// Sweep a rounded, softly ridged peel from the cut stem to the blossom tip.
-// Stations are x, y, radius and colour in fruit-local space.
-function makeBanana(q){
- const stem='#99ad39',golden='#ffd331',tip='#86452a';
- const path=[
-  [-.046,.213,.0001,tip],[-.048,.211,.02,tip],[-.054,.208,.025,'#826031'],
-  [-.059,.205,.027,stem],[-.076,.196,.024,stem],[-.101,.183,.022,'#afbd36'],
-  [-.126,.164,.024,'#c0cb3c'],[-.147,.139,.029,'#d7d93e'],[-.16,.112,.035,'#efdc37'],
-  [-.166,.083,.041,'#ffdc35'],[-.165,.054,.047,golden],[-.155,.026,.053,golden],
-  [-.137,-.002,.06,golden],[-.111,-.027,.065,golden],[-.08,-.047,.069,golden],
-  [-.042,-.061,.072,golden],[0,-.066,.072,golden],[.043,-.064,.069,golden],
-  [.083,-.056,.063,golden],[.12,-.04,.054,golden],[.153,-.016,.044,golden],
-  [.18,.012,.033,'#ffcc29'],[.2,.043,.022,'#f5af25'],[.21,.062,.016,'#db8721'],
-  [.212,.066,.016,tip],[.217,.075,.017,tip],[.221,.082,.012,tip],[.223,.085,.0001,tip]
- ];
- const sides=20;
- const peel=loft(q,path.map(([,y,r,c])=>[r,y,c]),(a,r,y,i)=>{
-  const prev=path[max(0,i-1)],next=path[min(path.length-1,i+1)];
-  const angle=Math.atan2(next[1]-prev[1],next[0]-prev[0]);
-  const width=r*(1+.038*cos(5*a));
-  return [path[i][0]+sin(angle)*width*cos(a),y-cos(angle)*width*cos(a),width*sin(a)]
- },sides);
- // A warmer underside and pale inner curve keep the shape legible at slot size.
- const tint=peel.geometry.attributes.color;
- for(let i=9*sides;i<23*sides;i++){
-  const shade=cos(TAU*(i%sides)/sides);
-  tint.setY(i,tint.getY(i)-.19*shade);
-  tint.setZ(i,tint.getZ(i)+.105*max(0,-shade))
- }
-}
 function fruitShape(q,id){
  if(id==='apple'){
   for(const d of [-1,1])ball(q,'#f74b2e',d*.052,0,0,.106,.134,.114);
   ball(q,green,.054,.137,0,.088,.043,.045).rotation.z=.44
- }else if(id==='banana'){
-  makeBanana(q)
+ }else if(id==='fish'){
+  const fish=group(q);fish.scale.setScalar(.396);
+  buildFish(fish,group(fish,-.259,0,0),catchColor)
  }else{
   box(q,'#ffac16',0,-.01,0,.262,.245,.218,.075);
   pill(q,red,0,.135,0,.13,.063);box(q,cream,0,-.005,.108,.159,.091,.023)
  }
 }
-const recipe=['apple','banana','honey'];
+const recipe=['apple','honey','fish'];
 const ingredientProps=recipe.map((id,i)=>{
  const q=prop('hopper',rearMill,(i-1)*.421,1.83,1.266);
  fruitShape(q,id);q.scale.setScalar(.765);combine(q);q.visible=false;return q
 });
-const tailRig=group(scene,-4.59,3.005,-1.43);
-const monkey=prop('treeTail',tailRig,0,0,0);
-tube(monkey,'#94512e',[[0,0,0],[.527,.489,-.116],[.93,.41,.025],[1.01,.119,.216],[.795,.049,.255],[.843,.209,.274]],.055,false,36,14);
-ball(monkey,'#db904d',.843,.209,.274,.059,.059,.059,20);
-combine(monkey);
-const bunch=prop('banana',tailRig,.99,-.2,.284);
-bunch.scale.setScalar(1.73);fruitShape(bunch,'banana');
-combine(bunch);tailRig.visible=false;
-// Local points on the fruit, its two ends and the stem held by the tail.
-const bananaGrip=[[0,-.025,22],[-.111,-.027,14],[.083,-.056,14],[-.166,.083,12],[.18,.012,12],[-.076,.196,14]];
+// A short-handled landing net hanging on the seaward fence.
+const fishingNet=prop('net',scene,-1.073,G,-3.831,PI+.064);
+{
+ const hoop=group(fishingNet,-.35,.474,.218),radius=.437,porcelain='#fffdf5';
+ hoop.rotation.x=-.49;
+ ring(hoop,porcelain,0,0,0,radius,.039,false,48);
+ // Two crossing families of white cords bow out into a shallow pocket.
+ for(const side of [-1,1])for(let i=-2;i<=2;i++){
+  const offset=radius*i/2.86,span=sqrt(radius*radius-offset*offset);
+  const cord=Array.from({length:9},(_,j)=>{
+   const u=span*(j/4-1),depth=1-(u*u+offset*offset)/(radius*radius);
+   return [(u+offset)*Math.SQRT1_2,side*(u-offset)*Math.SQRT1_2-.056*depth,.20*depth]
+  });
+  tube(hoop,'#ffffff',cord,.013,false,14,6)
+ }
+ const handle=group(hoop);
+ handle.rotation.z=.441;
+ beam(handle,porcelain,[.42,0,0],[1.19,0,0],.047);
+ beam(handle,'#a3c9cf',[.413,0,0],[.56,0,0],.068,.057);
+ pill(handle,porcelain,1.052,0,0,.068,.356).rotation.z=PI/2;
+ combine(fishingNet);
+ // The transparent disc lets a finger grab through the mesh openings.
+ const geo=new T.CircleGeometry(radius,40);
+ geo.applyMatrix4(hoop.matrix);geo.computeBoundingBox();
+ const hit=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,visible:false}));
+ hit.userData.ranges=[{bounds:geo.boundingBox,start:0,count:geo.index.count,act:fishingNet.userData.act}];
+ fishingNet.add(hit);targets.push(hit)
+}
 const honeyPot=prop('honey',scene,...hive.localToWorld(new V(-.254,.489,.541)).toArray(),2.919);
 honeyPot.scale.setScalar(1.58);fruitShape(honeyPot,'honey');combine(honeyPot);honeyPot.visible=false;
 const bouquet=prop('hive',scene,...hive.localToWorld(new V(.201,.397,.417)).toArray(),2.919);

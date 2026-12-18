@@ -617,7 +617,7 @@ const targets=[],hinges=[],ducks=[],millAction={type:'mill'},mailAction={type:'m
 const quest={
  bag:[],cuts:[0,0],swipes:0,uncovered:false,crafted:false,installed:false,unlocked:false,keyTaken:false,
  awake:false,fed:false,mail:false,flower:false,offered:false,honey:false,blade:false,fixed:false,
- clicks:0,banana:false,ingredients:[],milled:false,filled:false,found:false,boarded:false,leaving:false
+ appleDropped:false,ingredients:[],milled:false,filled:false,found:false,boarded:false,leaving:false
 };
 let redDoor,woodPile,cover,spareBlade,kibbleGroup;
 const bowlAction={type:'bowl'},clothAction={type:'cloth'},woodAction={type:'logs'};
@@ -1169,10 +1169,10 @@ sprig([[.602,-.519],[.799,-.416],[1.044,-.39],[1.182,-.237],[1.419,-.31]]);
  const x=-1.603,z=.913,dish=tag(group(land,x,G,z,-.32),bowlAction);
  kibbleGroup=tag(group(scene,x,G,z,-.32),bowlAction);
  shade(x,z,.532,.507,.58);
- const glaze='#3ea89b',ivory='#fff0ce';
+ const glaze='#3ea89b',ivory='#fff0ce',innerGlaze='#f7e4c1';
  lathe(dish,0,0,0,[[.001,0,dark],[.285,0,'#23665d'],[.324,.012,'#257c6d'],[.339,.031,glaze],
   [.337,.059,glaze],[.293,.187,glaze],[.296,.209,ivory],[.297,.224,ivory],[.284,.238,ivory],
-  [.253,.238,ivory],[.24,.223,ivory],[.229,.155,'#e1ac72'],[.205,.125,'#98552c'],[.001,.114,dark]],56);
+  [.253,.238,ivory],[.24,.223,ivory],[.229,.155,innerGlaze],[.205,.125,innerGlaze],[0,.114,innerGlaze]],56);
  ring(dish,'#f8be6b',0,.055,0,.338,.011,true);
  const pad=group(dish,0,.132,.319);pad.rotation.x=-.315;
  ball(pad,ivory,0,-.018,0,.043,.027,.011);
@@ -1292,7 +1292,7 @@ function tree(x,z,h,paletteIndex,kind=0,apple=false){
   ball(q,pal[2],.272,2.622,.135,.846,.837,.817);
   ball(q,pal[2],-.261,2.793,.24,.621,.632,.633)
  }
- const action={type:'tree',x,z,at:-20,fruit:[],lastDrop:-20};
+ const action={type:'tree',x,z,at:-20,fruit:[]};
  q.updateWorldMatrix(true,true);
  const crowns=q.children.filter(child=>child.isMesh&&child.geometry.type!=='CylinderGeometry');
  for(let i=0;i<12;i++){
@@ -1308,7 +1308,7 @@ function tree(x,z,h,paletteIndex,kind=0,apple=false){
    ball(fruit,pal[3],.063,.156,0,.092,.039,.048).rotation.z=.55;
    beam(fruit,dark,[0,.096,0],[.019,.192,0],.014,.01,6);
    q.remove(fruit);tag(fruit,action);combine(fruit);
-   action.fruit.push({obj:fruit,owner:action,parent:q,home:fruit.position.clone(),rest:fruit.quaternion.clone()})
+   action.fruit.push({obj:fruit,parent:q})
   }else if(apple&&i%3===0){
    ball(fruit,pal[3],-.064,0,0,.056,.115,.045,10).rotation.z=.68;
    ball(fruit,pal[2],.047,0,0,.058,.093,.053,10).rotation.z=-.66
@@ -2110,22 +2110,6 @@ function pickAt(px,py,assist=true,candidates){
   }
   geo.setDrawRange(0,Infinity)
  }
- // Allow a finger to start just off the fruit, including over its own tree.
- // Verify visibility at the actual grip points so a hidden banana stays hidden.
- if(assist&&tailRig.visible&&bunch.visible&&(!found?.act||['treeTail','sea','grass','tree'].includes(found.act.type))){
-  const uv=new V();
-  const nearGrip=bananaGrip.some(([gx,gy,radius])=>{
-   uv.set(gx,gy,0).applyMatrix4(bunch.matrixWorld).project(camera);
-   const x=rect.left+(1+uv.x)*rect.width*.5,y=rect.top+(1-uv.y)*rect.height*.5;
-   return (px-x)**2+(py-y)**2<=radius*radius
-  });
-  // The curled tip can hide the stem even when the fruit below it is visible.
-  if(nearGrip)for(const [gx,gy] of bananaGrip){
-   uv.set(gx,gy,0).applyMatrix4(bunch.matrixWorld).project(camera);
-   const grip=pickAt(rect.left+(1+uv.x)*rect.width*.5,rect.top+(1-uv.y)*rect.height*.5,false,candidates);
-   if(grip?.act?.type==='banana')return grip
-  }
- }
  // Keep a small tap margin on the sill, without selecting through the house or trees.
  if(assist&&found?.act===smokeAction&&!inspecting){
   const uv=lockCenter.clone().project(camera);
@@ -2237,9 +2221,8 @@ function updateSplash(s,t){
  })
 }
 // The fish emerge at the picked water coordinates and follow an arc back to the surface.
-const fishPool=[];
-for(const c of ['#ff703c','#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
- const q=group(scene),body=group(q),tail=group(q,-.259,0,0);
+const fishPool=[],catchColor='#ff703c';
+function buildFish(body,tail,c){
  ball(body,c,0,0,0,.344,.191,.144);
  ball(body,'#ffeec4',.058,-.095,0,.261,.107,.125);
  ball(body,c,-.073,.146,0,.144,.106,.051).rotation.z=-.39;
@@ -2250,11 +2233,15 @@ for(const c of ['#ff703c','#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
   ball(body,'#ffcb48',-.046,-.029,sign*.139,.117,.064,.046).rotation.z=.36;
   ball(tail,c,-.12,.064*sign,0,.16,.076,.046).rotation.z=-sign*.61
  }
+}
+for(const c of [catchColor,'#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
+ const q=group(scene),body=group(q),tail=group(q,-.259,0,0);
+ buildFish(body,tail,c);
  combine(body);combine(tail);q.visible=false;fishPool.push({q,tail,at:-80})
 }
 let nextFish=0;
-function oceanLeap(p,t){
- const fish=fishPool[nextFish++%fishPool.length],screen=p.clone().project(camera);
+function oceanLeap(p,t,fish=fishPool[nextFish++%fishPool.length]){
+ const screen=p.clone().project(camera);
  const right=new V(cos(yaw),0,-sin(yaw)),dir=new V(),candidate=new V(),point=new V(),local=new V();
  const dockInverse=dock.matrixWorld.clone().invert(),boatInverse=boat.matrixWorld.clone().invert();
  if(abs(screen.x)>.64?screen.x>0:(p.length()<8?right.dot(p)<0:nextFish%2===0))right.negate();
@@ -2364,7 +2351,7 @@ tube(tail,fur,[[0,0,0],[0,.057,-.203],[.011,.271,-.338],[.031,.513,-.382]],.066,
 tube(tail,bib,[[.031,.509,-.382],[.052,.59,-.335],[.065,.636,-.23]],.067,false,10,12);
 ball(tail,bib,.065,.636,-.23,.067);combine(tail);
 cat.visible=false;
-const route=new T.CatmullRomCurve3([[-3.34,1.86],[-3.11,2.279],[-2.55,2.16],[-2.087,1.874],[-1.956,1.498]].map(([x,z])=>new V(x,G,z)));
+const route=new T.CatmullRomCurve3([[-3.34,1.86],[-3.11,2.279],[-2.55,2.16],[-2.087,1.874],[-1.872,1.359]].map(([x,z])=>new V(x,G,z)));
 let catAt=-50,petAt=-50,catSignal=false,eatAt=null,catVisiting=false;
 function runCat(t){
  const u=t-catAt;
@@ -2392,37 +2379,34 @@ function runCat(t){
   const aim=toward+PI;
   cat.rotation.y+=Math.atan2(sin(aim-cat.rotation.y),cos(aim-cat.rotation.y))*turn
  }
- cat.scale.setScalar(.89*ease(u/.236)*(catVisiting?ease((5.65-u)/.39):1));
- head.position.y=.621-.124*bite-.104*sniff+.033*chew+.082*lick;
+ cat.scale.setScalar(.89*(2/3)*ease(u/.236)*(catVisiting?ease((5.65-u)/.39):1));
+ head.position.y=.621-.019*bite-.068*sniff+.038*chew+.087*lick;
  head.position.z=.237+.196*bite-.041*lick;
- head.rotation.set(-.13+.92*bite+.66*sniff+.055*cos(stride)*walk-.102*chew-.24*lick,.13*sin(u*3),.152*pet);
+ head.rotation.set(-.13+.69*bite+.56*sniff+.055*cos(stride)*walk-.102*chew-.24*lick,.13*sin(u*3),.152*pet);
  torso.rotation.x=.053*walk*cos(stride)+.14*bite-.037*chew;
  torso.position.y=.351+.013*chew;
  tail.rotation.y=.687*sin(u*4.66);tail.rotation.x=.49*walk-.169*sin(5*u);
  for(const {leg,d,f} of paws){
   leg.rotation.x=walk*.813*sin(stride)*d*f;
  }
- if(quest.found&&!catSignal&&u>2.14){catSignal=true;love(point.clone().add(new V(0,1,0)),t);effect('cat')}
+ if(quest.found&&!catSignal&&u>2.14){catSignal=true;love(point.clone().add(new V(0,.72,0)),t);effect('cat')}
 }
 // The fruit on the original branch is the same mesh that falls and rolls.
 const falling=new Set();
 function shakeApples(a,t,point){
- if(!a.fruit.length||quest.clicks>=3||t-a.lastDrop<.62)return;
- a.lastDrop=t;
- if(++quest.clicks===3){tailAt=t;return}
+ if(!a.fruit.length||quest.appleDropped)return;
+ quest.appleDropped=true;
  const front=new V(sin(yaw),0,cos(yaw));
- const options=a.fruit.filter(f=>!f.pickedBranch);
+ const options=a.fruit;
  for(const f of options){
   f.start=f.obj.getWorldPosition(new V());
   f.score=f.start.dot(front)+(point.distanceTo(f.start)<.23?3:0)
  }
  options.sort((b,c)=>c.score-b.score);
- const f=options[0];if(!f)return;
- f.pickedBranch=true;
- const x=quest.clicks===1?-5.75:-5.814,z=quest.clicks===1?-.76:.192;
+ const f=options[0],x=-5.75,z=-.76;
  f.site=new V(x,terrain(x,z)+.147,z);
  f.at=t+.05;f.duration=sqrt(max(.01,f.start.y-f.site.y)*2/10.8);
- f.landed=false;f.id='apple'+quest.clicks;
+ f.landed=false;f.id='apple1';
  f.outward=front.clone().multiplyScalar(.19);falling.add(f)
 }
 function dropFruit(t){
@@ -2441,7 +2425,7 @@ function dropFruit(t){
   o.scale.setScalar(f.size*(1+.45*ease(v/.42)));
   if(v>.56){
    f.resting=true;
-   for(const r of o.children[0].userData.ranges)r.act=f.id==='apple1'?{type:f.id,fruit:f}:null
+   for(const r of o.children[0].userData.ranges)r.act={type:f.id,fruit:f}
   }
   if(!f.landed&&v>=0){f.landed=true;effect('apple')}
 
@@ -2700,6 +2684,7 @@ canvas.onpointerdown=e=>{
  canvas.classList.add('moving')
 };
 canvas.onpointermove=e=>{
+ if(dragged){moveItem(e);return}
  if(propDrag){moveProp(e);return}
  if(modal||quest.leaving||dragged)return;
  if(inspecting){dragLock(e);return}
@@ -2721,6 +2706,7 @@ canvas.onpointermove=e=>{
  dirty=true
 };
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+ if(dragged?.pointer===e.pointerId)dropItem(e,true);
  if(propDrag?.id===e.pointerId)endProp(e,true);
  if(e.type!=='pointerup'&&(pointers.has(e.pointerId)||inspectPointer?.id===e.pointerId))
   islandLog.action('Interaction','cancel',{reason:e.type});
@@ -2728,6 +2714,7 @@ canvas.onlostpointercapture=canvas.onpointercancel=e=>{
  pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')
 };
 canvas.onpointerup=e=>{
+ if(dragged?.pointer===e.pointerId){dropItem(e);return}
  if(propDrag?.id===e.pointerId){endProp(e,false);return}
  if(inspecting){releaseLock(e);return}
  const pointer=pointers.get(e.pointerId),tapped=isTap(pointer,e);
@@ -2979,62 +2966,51 @@ ball(feedPile,'#efaa31',0,.528,0,.578,.139,.243);
 combine(feedPile);
 const duckBag=sack('duckFood',0,'#f3ba41'),catSack=sack('catFood',.31,'#54bda2');
 duckBag.visible=catSack.visible=false;
-// Sweep a rounded, softly ridged peel from the cut stem to the blossom tip.
-// Stations are x, y, radius and colour in fruit-local space.
-function makeBanana(q){
- const stem='#99ad39',golden='#ffd331',tip='#86452a';
- const path=[
-  [-.046,.213,.0001,tip],[-.048,.211,.02,tip],[-.054,.208,.025,'#826031'],
-  [-.059,.205,.027,stem],[-.076,.196,.024,stem],[-.101,.183,.022,'#afbd36'],
-  [-.126,.164,.024,'#c0cb3c'],[-.147,.139,.029,'#d7d93e'],[-.16,.112,.035,'#efdc37'],
-  [-.166,.083,.041,'#ffdc35'],[-.165,.054,.047,golden],[-.155,.026,.053,golden],
-  [-.137,-.002,.06,golden],[-.111,-.027,.065,golden],[-.08,-.047,.069,golden],
-  [-.042,-.061,.072,golden],[0,-.066,.072,golden],[.043,-.064,.069,golden],
-  [.083,-.056,.063,golden],[.12,-.04,.054,golden],[.153,-.016,.044,golden],
-  [.18,.012,.033,'#ffcc29'],[.2,.043,.022,'#f5af25'],[.21,.062,.016,'#db8721'],
-  [.212,.066,.016,tip],[.217,.075,.017,tip],[.221,.082,.012,tip],[.223,.085,.0001,tip]
- ];
- const sides=20;
- const peel=loft(q,path.map(([,y,r,c])=>[r,y,c]),(a,r,y,i)=>{
-  const prev=path[max(0,i-1)],next=path[min(path.length-1,i+1)];
-  const angle=Math.atan2(next[1]-prev[1],next[0]-prev[0]);
-  const width=r*(1+.038*cos(5*a));
-  return [path[i][0]+sin(angle)*width*cos(a),y-cos(angle)*width*cos(a),width*sin(a)]
- },sides);
- // A warmer underside and pale inner curve keep the shape legible at slot size.
- const tint=peel.geometry.attributes.color;
- for(let i=9*sides;i<23*sides;i++){
-  const shade=cos(TAU*(i%sides)/sides);
-  tint.setY(i,tint.getY(i)-.19*shade);
-  tint.setZ(i,tint.getZ(i)+.105*max(0,-shade))
- }
-}
 function fruitShape(q,id){
  if(id==='apple'){
   for(const d of [-1,1])ball(q,'#f74b2e',d*.052,0,0,.106,.134,.114);
   ball(q,green,.054,.137,0,.088,.043,.045).rotation.z=.44
- }else if(id==='banana'){
-  makeBanana(q)
+ }else if(id==='fish'){
+  const fish=group(q);fish.scale.setScalar(.396);
+  buildFish(fish,group(fish,-.259,0,0),catchColor)
  }else{
   box(q,'#ffac16',0,-.01,0,.262,.245,.218,.075);
   pill(q,red,0,.135,0,.13,.063);box(q,cream,0,-.005,.108,.159,.091,.023)
  }
 }
-const recipe=['apple','banana','honey'];
+const recipe=['apple','honey','fish'];
 const ingredientProps=recipe.map((id,i)=>{
  const q=prop('hopper',rearMill,(i-1)*.421,1.83,1.266);
  fruitShape(q,id);q.scale.setScalar(.765);combine(q);q.visible=false;return q
 });
-const tailRig=group(scene,-4.59,3.005,-1.43);
-const monkey=prop('treeTail',tailRig,0,0,0);
-tube(monkey,'#94512e',[[0,0,0],[.527,.489,-.116],[.93,.41,.025],[1.01,.119,.216],[.795,.049,.255],[.843,.209,.274]],.055,false,36,14);
-ball(monkey,'#db904d',.843,.209,.274,.059,.059,.059,20);
-combine(monkey);
-const bunch=prop('banana',tailRig,.99,-.2,.284);
-bunch.scale.setScalar(1.73);fruitShape(bunch,'banana');
-combine(bunch);tailRig.visible=false;
-// Local points on the fruit, its two ends and the stem held by the tail.
-const bananaGrip=[[0,-.025,22],[-.111,-.027,14],[.083,-.056,14],[-.166,.083,12],[.18,.012,12],[-.076,.196,14]];
+// A short-handled landing net hanging on the seaward fence.
+const fishingNet=prop('net',scene,-1.073,G,-3.831,PI+.064);
+{
+ const hoop=group(fishingNet,-.35,.474,.218),radius=.437,porcelain='#fffdf5';
+ hoop.rotation.x=-.49;
+ ring(hoop,porcelain,0,0,0,radius,.039,false,48);
+ // Two crossing families of white cords bow out into a shallow pocket.
+ for(const side of [-1,1])for(let i=-2;i<=2;i++){
+  const offset=radius*i/2.86,span=sqrt(radius*radius-offset*offset);
+  const cord=Array.from({length:9},(_,j)=>{
+   const u=span*(j/4-1),depth=1-(u*u+offset*offset)/(radius*radius);
+   return [(u+offset)*Math.SQRT1_2,side*(u-offset)*Math.SQRT1_2-.056*depth,.20*depth]
+  });
+  tube(hoop,'#ffffff',cord,.013,false,14,6)
+ }
+ const handle=group(hoop);
+ handle.rotation.z=.441;
+ beam(handle,porcelain,[.42,0,0],[1.19,0,0],.047);
+ beam(handle,'#a3c9cf',[.413,0,0],[.56,0,0],.068,.057);
+ pill(handle,porcelain,1.052,0,0,.068,.356).rotation.z=PI/2;
+ combine(fishingNet);
+ // The transparent disc lets a finger grab through the mesh openings.
+ const geo=new T.CircleGeometry(radius,40);
+ geo.applyMatrix4(hoop.matrix);geo.computeBoundingBox();
+ const hit=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,visible:false}));
+ hit.userData.ranges=[{bounds:geo.boundingBox,start:0,count:geo.index.count,act:fishingNet.userData.act}];
+ fishingNet.add(hit);targets.push(hit)
+}
 const honeyPot=prop('honey',scene,...hive.localToWorld(new V(-.254,.489,.541)).toArray(),2.919);
 honeyPot.scale.setScalar(1.58);fruitShape(honeyPot,'honey');combine(honeyPot);honeyPot.visible=false;
 const bouquet=prop('hive',scene,...hive.localToWorld(new V(.201,.397,.417)).toArray(),2.919);
@@ -3080,7 +3056,7 @@ ball(capHead,navy,0,.18,.24,.315,.042,.238);
 frontDisk(capHead,gold,0,.256,.339,.064,.028);combine(capHead);
 captain.visible=false;
 const doorWalk=new T.CatmullRomCurve3([[-2.49,1.18,-.09],[-2.69,1.12,.322],[-2.76,G,.947],[-2.65,G,1.35]].map(p=>new V(...p)));
-const toPier=new T.CatmullRomCurve3([[-2.455,G,1.382],[-2.44,G,1.91],[-1.59,G,2.89],[-.715,.935,4.153],[-.86,.898,5.654]].map(p=>new V(...p)));
+const toPier=new T.CatmullRomCurve3([[-2.314,G,1.475],[-2.44,G,1.91],[-1.59,G,2.89],[-.715,.935,4.153],[-.86,.898,5.654]].map(p=>new V(...p)));
 const byBowl=new V(-2.303,G,1.113);
 const bowlYaw=Math.atan2(kibbleGroup.position.x-byBowl.x,kibbleGroup.position.z-byBowl.z);
 let wakeAt,thoughtAt=null,careAt=null,jumpAt=null,missingAt=null,sailAt,strokeIndex=-1;
@@ -3187,7 +3163,7 @@ function moveCaptain(t){
   leg.position.z=.208*sit;
   leg.rotation.x=d*walking*.47*sin(t*12);
   const arm=arms[i];
-  arm.scale.y=1;arm.position.z=0;
+  arm.scale.y=1;arm.position.y=.664;arm.position.z=0;
   arm.rotation.set(-d*walking*.54*sin(t*12)-.72*sit,0,d*.126);
   if(wave>0){
    arm.rotation.z=d*(.126+ease(wave*1.65)*(2.19+.36*sin(waveTime*13)));
@@ -3198,7 +3174,8 @@ function moveCaptain(t){
    const target=captain.worldToLocal(head.localToWorld(new V(0,.211,.018)));
    if((target.x>0)===!!i){
     const reach=ease(pat*1.8);
-    arm.position.z=.125*reach;
+    arm.position.z=.171*reach;
+    arm.position.y=.664-.071*reach;
     target.y+=.054*sin(t*11);target.sub(arm.position);
     arm.scale.y=1+reach*clip(target.length()/.335-1,0,.46);
     const rest=new V(d*.045,-.335*arm.scale.y,.014).normalize();
@@ -3251,7 +3228,7 @@ function icon(id){
  const body={
   saw:'<path fill="#e3f1ef" d="M5 50L36 14l14 15-6 6-5-1 1 5-6 1v5l-6 1v5l-7-1v5h-6l-3 3Z"/><path fill="#ed6a37" fill-rule="evenodd" d="M30 15 44 4q5-3 9 2l7 9q3 4-2 10l-10 9ZM41 16l6-6 7 9-5 6Z"/><path stroke="#83a5ad" d="M12 50l21-23"/>',
   apple:'<path fill="#ed4e34" d="M32 20Q5 8 7 34q5 31 25 22 20 9 25-22Q59 8 32 20Z"/><path d="M32 21Q33 11 26 6" stroke-width="4"/><path fill="#8bb83a" d="M33 16Q34 1 52 5q-4 14-19 11Z"/><path stroke="#ffb18a" stroke-width="5" d="M16 33q0-6 6-7"/>',
-  banana:'<path fill="#ffd33a" d="M6 44Q43 51 45 12l-2-6 7-2 1 8q17 31-16 43Q17 61 6 49Z"/><path d="M12 49Q45 55 51 24" fill="none" stroke="#efa020" stroke-width="4"/><path d="M5 44l3 6M44 6l6-2" stroke-width="5"/>',
+  fish:'<path fill="#ff7841" d="M18 28Q2 10 5 25l3 7-3 8q-2 13 13-4C34 57 58 44 61 32 57 17 38 16 32 19l-9-6-2 11Z"/><path d="M21 38Q40 42 57 35 45 49 28 43Z" fill="#ffedbc" stroke="none"/><path fill="#ffc448" d="M37 33q-18-7-10 6 5 0 10-6Z"/><circle cx="49" cy="28" r="5" fill="#fffaf2"/><circle cx="50" cy="28" r="2" fill="#472b20" stroke="none"/>',
   honey:'<rect fill="#f9a427" x="12" y="17" width="40" height="41" rx="12"/><rect x="12" y="8" width="40" height="12" rx="4" fill="#d95635"/><path fill="#ffe097" d="M14 21h36q0 14-9 7-4 14-10 0-14 7-17-7Z"/><rect x="14" y="34" width="36" height="17" fill="#fff5ce" rx="3"/><path d="M32 36q12 12 0 12t0-12" fill="#e9950c" stroke="none"/>',
   catFood:food,
   mill:'<path fill="#fff0c9" d="M20 18h24l6 41H14Z"/><path fill="#d65335" d="M9 22 31 3l24 19Z"/><path d="M27 58V48a5 5 0 0 1 10 0v10" fill="#539789"/>'+[45,135,225,315].map(n=>'<path transform="rotate('+n+' 32 29)" fill="#fff1cf" d="M32 29V2h9l-4 21Z"/>').join('')+'<circle fill="#d55333" cx="32" cy="29" r="5"/>'
@@ -3274,7 +3251,7 @@ $('paper').innerHTML=`<article>
  <div class="mast">✦　 CLOVER COVE　 •　 THE ISLAND DAILY　 ✦</div>
  <h1>A Special Feast for Kittens</h1>
  <div class="newsrow"><i></i><div class="recipe">
- <div class="raw">${recipe.map(icon).join('')}</div>
+ <div class="raw" role="img" aria-label="苹果、蜂蜜和鱼">${recipe.map(icon).join('')}</div>
  <svg viewBox="0 0 300 47" fill="none" stroke="#64452e" stroke-linecap="round" stroke-width="4">
  <path d="M50 3Q52 25 115 39l-9-12m9 12-15 3M150 3v36m-10-11 10 12 10-12M250 3q-2 22-65 36l9-12m-9 12 15 3"/></svg>
  <div class="millpic">${icon('mill')}</div>
@@ -3386,10 +3363,10 @@ function createTray(){
  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
  const models=new Map(),poses={
   blade:[-.14,.14,-.73],saw:[-.24,-.26,-.52],paddle:[0,0,0],
-  banana:[.12,-.18,-.28],key:[.17,.24,.6],honey:[.25,.28,.09],
+  net:[.21,-.15,-.13],fish:[.12,-.23,.23],key:[.17,.24,.6],honey:[.25,.28,.09],
   flower:[.05,.03,-.23],apple1:[.16,-.32,-.13]
  };
- const sources={blade:looseBlade,saw:sawProp,paddle:oars[0].children[0],key:keyModel,banana:bunch,
+ const sources={blade:looseBlade,saw:sawProp,paddle:oars[0].children[0],key:keyModel,net:fishingNet,fish:ingredientProps[recipe.indexOf('fish')],
   duckFood:duckBag,catFood:catSack,honey:honeyPot};
  let ui=null,raf=0,held=null;
  function model(id,geo){
@@ -3414,7 +3391,7 @@ function createTray(){
  function arrange(){
   raf=0;
   const rect=$('inventory').getBoundingClientRect();
-  if(!quest.bag.length||!rect.width){layer.hidden=true;return}
+  if((!quest.bag.length&&!held)||!rect.width){layer.hidden=true;return}
   if(!ui){
    ui=new T.WebGLRenderer({canvas:layer,antialias:true,alpha:true});
    ui.setPixelRatio(min(2,devicePixelRatio));
@@ -3429,12 +3406,12 @@ function createTray(){
   layer.style.left=left+'px';layer.style.top=top+'px';
   for(const {pose} of models.values())pose.visible=false;
   const now=performance.now();
-  for(const slot of slots){
-   const id=slot.dataset.item;if(!id)continue;
+  for(const slot of held&&!held.slot?[...slots,null]:slots){
+   const id=slot?slot.dataset.item:held.id;if(!id)continue;
    const active=held?.id===id,r=(active?held.ghost:slot).getBoundingClientRect();
    const {pose,extent,at}=model(id);
    const intro=clip((now-at)/345,0,1),pop=sin(intro*PI);
-   const hover=slot.matches(':hover')&&!held;
+   const hover=!held&&slot.matches(':hover');
    pose.visible=true;pose.position.set(r.left+r.width/2-left,h-(r.top+r.height/2-top),active?90:0);
    pose.scale.setScalar(min(r.width,r.height)/extent*(hover?.91:.846)*(.64+.36*intro+.26*pop));
    pose.rotation.y=(hover?.37:active?-.27:0)+.62*pop;
@@ -3475,9 +3452,9 @@ function pickedBloom(action,bloom){
  return geometry(pos,idx,colors,normals)
 }
 
-let drawerOpen=0,shakeAt=-10,tailAt=-10,bananaAt=-10,fedAt=-10,repairedAt=0,millAt=null;
+let drawerOpen=0,shakeAt=-10,fedAt=-10,repairedAt=0,millAt=null;
 let page=0,dragged=null,propDrag=null,modal='',foldSide=1;
-const names={saw:'锯子',paddle:'一对勺子船桨',blade:'风车叶片',duckFood:'鸭粮',key:'钥匙',apple1:'苹果',banana:'香蕉',flower:'花朵',honey:'蜂蜜',catFood:'猫粮'};
+const names={saw:'锯子',paddle:'一对勺子船桨',blade:'风车叶片',duckFood:'鸭粮',key:'钥匙',apple1:'苹果',net:'白色抄网',fish:'鱼',flower:'花朵',honey:'蜂蜜',catFood:'猫粮'};
 const slots=[...document.querySelectorAll('#inventory .slot')];
 const tray=createTray();
 const itemKind=id=>id==='apple1'?'apple':id;
@@ -3496,6 +3473,7 @@ function spend(id){
 }
 function pickup(a){
  switch(a.type){
+  case 'net':if(!fishingNet.visible)return true;fishingNet.visible=false;break;
   case 'saw':if(!sawProp.visible)return true;sawProp.visible=false;break;
   case 'blade':if(quest.blade)return true;looseBlade.visible=false;quest.blade=true;break;
   case 'duckFood':if(!feedPile.visible)return true;feedPile.visible=false;break;
@@ -3506,7 +3484,7 @@ function pickup(a){
    a.fruit.obj.visible=false;falling.delete(a.fruit);
    take(a.type,a.fruit.obj.children[0].geometry);return true;
   case 'rack':checkBoat();return true;
-  case 'cloth':case 'logs':case 'hopper':case 'banana':case 'treeTail':case 'bowl':return true;
+  case 'cloth':case 'logs':case 'hopper':case 'bowl':return true;
   default:return false
  }
  take(a.type);return true
@@ -3547,45 +3525,42 @@ function setFold(k){
 function startPropDrag(e){
  const hit=pickAt(e.clientX,e.clientY)?.act;
  const type=hit===woodAction&&!quest.uncovered?'cloth':hit?.type;
- if(!(type==='cloth'&&!quest.uncovered||type==='banana'&&!quest.banana))return false;
- if(type==='cloth'&&!quest.swipes)foldSide=cos(cover.rotation.y-yaw)>=0?1:-1;
+ if(type==='net'){
+  canvas.setPointerCapture(e.pointerId);
+  dragged={id:'net',pointer:e.pointerId,startX:e.clientX,startY:e.clientY,tap:true};
+  return true
+ }
+ if(type!=='cloth'||quest.uncovered)return false;
+ if(!quest.swipes)foldSide=cos(cover.rotation.y-yaw)>=0?1:-1;
  canvas.setPointerCapture(e.pointerId);
- propDrag={id:e.pointerId,type,x:e.clientX,y:e.clientY,distance:0,
+ propDrag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,
   threshold:clip(min(innerWidth,innerHeight)*.066,22,50)};
  return true
 }
 function moveProp(e){
  if(e.pointerId!==propDrag.id)return;
  const dx=e.clientX-propDrag.x,dy=e.clientY-propDrag.y;
- if(propDrag.type==='cloth'){
-  propDrag.distance=-dx>abs(dy)?-dx:0;
-  setFold((quest.swipes+clip(propDrag.distance/propDrag.threshold,0,.96))/3)
- }else{
-  propDrag.distance=max(0,dy);bunch.position.y=-.2-clip(dy/105,0,1)*.83
- }
+ propDrag.distance=-dx>abs(dy)?-dx:0;
+ setFold((quest.swipes+clip(propDrag.distance/propDrag.threshold,0,.96))/3);
  dirty=true
 }
 function endProp(e,cancel){
  if(!cancel)moveProp(e);
- const {distance,type,threshold}=propDrag;propDrag=null;
- const ok=!cancel&&inside(e)&&distance>=(type==='cloth'?threshold:22);
- if(type==='cloth'){
-  if(ok){
-   quest.swipes++;effect('grass');
-   if(quest.swipes===3){quest.uncovered=true;cover.visible=false;changed('uncovered')}
-  }
-  setFold(quest.swipes/3)
- }else{
-  bunch.position.y=-.2;
-  if(ok){quest.banana=true;bananaAt=time;bunch.visible=false;take('banana')}
+ const {distance,threshold}=propDrag;propDrag=null;
+ const ok=!cancel&&inside(e)&&distance>=threshold;
+ if(ok){
+  quest.swipes++;effect('grass');
+  if(quest.swipes===3){quest.uncovered=true;cover.visible=false;changed('uncovered')}
  }
+ setFold(quest.swipes/3);
  if(paused&&ok)togglePause();
- dirty=true;islandLog.action('Interaction','drag',{target:type,result:ok?'ok':'cancel',swipes:quest.swipes})
+ dirty=true;islandLog.action('Interaction','drag',{target:'cloth',result:ok?'ok':'cancel',swipes:quest.swipes})
 }
 function inside(e){return e.clientX>=0&&e.clientY>=0&&e.clientX<innerWidth&&e.clientY<innerHeight}
 // The missing sail has no triangles. Restrict its drop corridor to the
 // projected open spoke, and require the hub itself to be visible.
 function dropHit(id,x,y,index){
+ if(id==='net'&&document.elementFromPoint(x,y)!==canvas)return null;
  const direct=pickAt(x,y,true,index);
  const point=v=>{v.project(camera);return new T.Vector2((1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2)};
  // Do not let the cat's moving tail intercept a drop directly over its bowl.
@@ -3603,6 +3578,7 @@ function dropHit(id,x,y,index){
 function accepts(id,hit){
  const a=hit?.act,kind=itemKind(id);
  switch(kind){
+  case 'net':return a?.type==='sea';
   case 'saw':return a?.type==='logs'&&quest.uncovered&&!quest.crafted;
   case 'paddle':return (a?.type==='rack'||a===boatAction&&racks.some(r=>hit.point.distanceTo(r.getWorldPosition(new V()))<.68))&&!quest.installed;
   case 'key':return (a?.type==='padlock'||a===redDoor&&hit.point.distanceTo(padlock.position)<.49)&&!quest.awake;
@@ -3613,12 +3589,14 @@ function accepts(id,hit){
   default:return a?.type==='hopper'&&!quest.ingredients.includes(kind)&&!quest.milled&&recipe.includes(kind)
  }
 }
-function useItem(id,hit){
- if(!quest.bag.includes(id)||!accepts(id,hit))return false;
+function useItem(id,hit,fromFence=false){
+ if(!accepts(id,hit)||(fromFence?id!=='net':!quest.bag.includes(id)))return false;
  const kind=itemKind(id);
  if(kind==='saw'){openSheet('craft');return true}
- spend(id);
+ if(!fromFence)spend(id);
  switch(kind){
+  case 'net':
+   oceanLeap(hit.point,time,fishPool[0]);effect('sea');take('fish');break;
   case 'key':quest.awake=true;wakeAt=time;redDoor.goal=1;padlock.visible=false;playClip('Unlock',.62);break;
   case 'duckFood':quest.fed=true;fedAt=time;effect('duck');splash(2.5,.717,1.65,.6,time);break;
   case 'catFood':quest.filled=true;kibbleGroup.visible=true;effect('letter');break;
@@ -3627,25 +3605,39 @@ function useItem(id,hit){
   case 'blade':quest.fixed=true;repairedAt=time;spareBlade.visible=true;effect('mill');break;
   default:quest.ingredients.push(kind);ingredientProps[recipe.indexOf(kind)].visible=true;effect('apple')
  }
- if(quest.fixed&&quest.ingredients.length===3&&millAt===null){
+ if(quest.fixed&&quest.ingredients.length===recipe.length&&millAt===null){
   millAt=time;islandLog.action('Windmill','grind')
  }
  changed(kind);return true
 }
 function moveItem(e){
  if(!dragged||dragged.pointer!==e.pointerId)return;
+ if(!dragged.ghost){
+  if(!dragged.slot){
+   if(isTap(dragged,e))return;
+   fishingNet.visible=false;enableAudio();if(paused)togglePause()
+  }
+  const ghost=document.createElement('div');ghost.className='dragItem';
+  document.body.append(ghost);dragged.ghost=ghost;tray.carry(dragged)
+ }
  const {ghost,id}=dragged;tray.request();
  ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
  ghost.classList.toggle('accept',inside(e)&&accepts(id,dropHit(id,e.clientX,e.clientY)))
 }
 function dropItem(e,cancel=false){
  if(!dragged||e.pointerId!==dragged.pointer)return;
+ if(!cancel&&!dragged.ghost)moveItem(e);
  const item=dragged,{id,ghost,slot}=item;dragged=null;
- slot.classList.remove('held');
+ if(!ghost){
+  if(!cancel)interact({act:fishingNet.userData.act});
+  return
+ }
+ slot?.classList.remove('held');
  const hit=!cancel&&inside(e)?dropHit(id,e.clientX,e.clientY):null;
- const ok=hit&&useItem(id,hit);
+ const ok=hit&&useItem(id,hit,!slot);
+ if(!slot&&!ok)fishingNet.visible=true;
  islandLog.action('Interaction','drop',{target:id,onto:hit?.act?.type||'-',result:ok?'ok':'return',reason:ok?'':!hit?'cancel':'invalid target or duplicate'});
- if(ok){tray.release(item);ghost.remove()}
+ if(ok||!slot){tray.release(item);ghost.remove()}
  else{
   const r=slot.getBoundingClientRect();
   ghost.classList.remove('accept');
@@ -3660,8 +3652,7 @@ for(const slot of slots){
   if(!id||dragged||modal||inspecting||inspect>0||pointers.size||propDrag||e.button!==0||quest.leaving)return;
   e.preventDefault();enableAudio();if(paused)togglePause();
   slot.setPointerCapture(e.pointerId);
-  const ghost=document.createElement('div');ghost.className='dragItem';
-  document.body.append(ghost);dragged={id,pointer:e.pointerId,slot,ghost};tray.carry(dragged);moveItem(e)
+  dragged={id,pointer:e.pointerId,slot};moveItem(e)
  };
  slot.onpointermove=moveItem;
  slot.onpointerup=islandLog.guard('Inventory','drop',e=>dropItem(e));
@@ -3675,11 +3666,6 @@ $('prevItems').onclick=()=>{if(!dragged){page--;renderBag()}};
 $('nextItems').onclick=()=>{if(!dragged){page++;renderBag()}};
 function tickQuest(t,dt){
  padlock.rotation.z=pulse(t-shakeAt,.58)*.42*sin((t-shakeAt)*32);
- if(quest.clicks===3){
-  const k=ease((t-tailAt)/.52)*(1-(quest.banana?ease((t-bananaAt)/.42):0));
-  tailRig.visible=k>0;tailRig.scale.set(-1,1,1).multiplyScalar(max(k,.002)*1.34);
-  tailRig.rotation.z=.08*sin(t*3.3)
- }
  if(quest.fixed)grinding.rotation.y=(t-repairedAt)*2.1;
  if(millAt!==null&&!quest.milled&&t-millAt>=1.52){
   quest.milled=true;quest.ingredients.length=0;ingredientProps.forEach(q=>q.visible=false);
@@ -3760,9 +3746,9 @@ islandTools.connect({
   if(inspect>0)return ['blocked','镜头过渡'];
   const hit=dragged?dropHit(dragged.id,x,y,index):pickAt(x,y,true,index),a=hit?.act;
   if(dragged&&accepts(dragged.id,hit))return ['drop',a.type];
-  if(a?.type==='cloth'||a?.type==='banana'||a===woodAction&&!quest.uncovered)return ['drag',a.type];
+  if(a?.type==='cloth'||a?.type==='net'||a===woodAction&&!quest.uncovered)return ['drag',a.type];
   if(!a)return ['none','无交互'];
-  if(['logs','hopper','bowl','treeTail'].includes(a.type)||a===millAction&&!quest.fixed)return ['blocked',a.type];
+  if(['logs','hopper','bowl'].includes(a.type)||a===millAction&&!quest.fixed)return ['blocked',a.type];
   const reason=blocked(a);
   if(reason)return ['blocked',a.type+' · '+reason];
   return [a.type==='sea'?'sea':'click',a.catBush?'catBush':a.type]

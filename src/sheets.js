@@ -5,7 +5,7 @@ function icon(id){
  const body={
   saw:'<path fill="#e3f1ef" d="M5 50L36 14l14 15-6 6-5-1 1 5-6 1v5l-6 1v5l-7-1v5h-6l-3 3Z"/><path fill="#ed6a37" fill-rule="evenodd" d="M30 15 44 4q5-3 9 2l7 9q3 4-2 10l-10 9ZM41 16l6-6 7 9-5 6Z"/><path stroke="#83a5ad" d="M12 50l21-23"/>',
   apple:'<path fill="#ed4e34" d="M32 20Q5 8 7 34q5 31 25 22 20 9 25-22Q59 8 32 20Z"/><path d="M32 21Q33 11 26 6" stroke-width="4"/><path fill="#8bb83a" d="M33 16Q34 1 52 5q-4 14-19 11Z"/><path stroke="#ffb18a" stroke-width="5" d="M16 33q0-6 6-7"/>',
-  banana:'<path fill="#ffd33a" d="M6 44Q43 51 45 12l-2-6 7-2 1 8q17 31-16 43Q17 61 6 49Z"/><path d="M12 49Q45 55 51 24" fill="none" stroke="#efa020" stroke-width="4"/><path d="M5 44l3 6M44 6l6-2" stroke-width="5"/>',
+  fish:'<path fill="#ff7841" d="M18 28Q2 10 5 25l3 7-3 8q-2 13 13-4C34 57 58 44 61 32 57 17 38 16 32 19l-9-6-2 11Z"/><path d="M21 38Q40 42 57 35 45 49 28 43Z" fill="#ffedbc" stroke="none"/><path fill="#ffc448" d="M37 33q-18-7-10 6 5 0 10-6Z"/><circle cx="49" cy="28" r="5" fill="#fffaf2"/><circle cx="50" cy="28" r="2" fill="#472b20" stroke="none"/>',
   honey:'<rect fill="#f9a427" x="12" y="17" width="40" height="41" rx="12"/><rect x="12" y="8" width="40" height="12" rx="4" fill="#d95635"/><path fill="#ffe097" d="M14 21h36q0 14-9 7-4 14-10 0-14 7-17-7Z"/><rect x="14" y="34" width="36" height="17" fill="#fff5ce" rx="3"/><path d="M32 36q12 12 0 12t0-12" fill="#e9950c" stroke="none"/>',
   catFood:food,
   mill:'<path fill="#fff0c9" d="M20 18h24l6 41H14Z"/><path fill="#d65335" d="M9 22 31 3l24 19Z"/><path d="M27 58V48a5 5 0 0 1 10 0v10" fill="#539789"/>'+[45,135,225,315].map(n=>'<path transform="rotate('+n+' 32 29)" fill="#fff1cf" d="M32 29V2h9l-4 21Z"/>').join('')+'<circle fill="#d55333" cx="32" cy="29" r="5"/>'
@@ -28,7 +28,7 @@ $('paper').innerHTML=`<article>
  <div class="mast">✦　 CLOVER COVE　 •　 THE ISLAND DAILY　 ✦</div>
  <h1>A Special Feast for Kittens</h1>
  <div class="newsrow"><i></i><div class="recipe">
- <div class="raw">${recipe.map(icon).join('')}</div>
+ <div class="raw" role="img" aria-label="苹果、蜂蜜和鱼">${recipe.map(icon).join('')}</div>
  <svg viewBox="0 0 300 47" fill="none" stroke="#64452e" stroke-linecap="round" stroke-width="4">
  <path d="M50 3Q52 25 115 39l-9-12m9 12-15 3M150 3v36m-10-11 10 12 10-12M250 3q-2 22-65 36l9-12m-9 12 15 3"/></svg>
  <div class="millpic">${icon('mill')}</div>

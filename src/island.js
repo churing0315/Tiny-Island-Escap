@@ -149,7 +149,7 @@ const targets=[],hinges=[],ducks=[],millAction={type:'mill'},mailAction={type:'m
 const quest={
  bag:[],cuts:[0,0],swipes:0,uncovered:false,crafted:false,installed:false,unlocked:false,keyTaken:false,
  awake:false,fed:false,mail:false,flower:false,offered:false,honey:false,blade:false,fixed:false,
- clicks:0,banana:false,ingredients:[],milled:false,filled:false,found:false,boarded:false,leaving:false
+ appleDropped:false,ingredients:[],milled:false,filled:false,found:false,boarded:false,leaving:false
 };
 let redDoor,woodPile,cover,spareBlade,kibbleGroup;
 const bowlAction={type:'bowl'},clothAction={type:'cloth'},woodAction={type:'logs'};
@@ -701,10 +701,10 @@ sprig([[.602,-.519],[.799,-.416],[1.044,-.39],[1.182,-.237],[1.419,-.31]]);
  const x=-1.603,z=.913,dish=tag(group(land,x,G,z,-.32),bowlAction);
  kibbleGroup=tag(group(scene,x,G,z,-.32),bowlAction);
  shade(x,z,.532,.507,.58);
- const glaze='#3ea89b',ivory='#fff0ce';
+ const glaze='#3ea89b',ivory='#fff0ce',innerGlaze='#f7e4c1';
  lathe(dish,0,0,0,[[.001,0,dark],[.285,0,'#23665d'],[.324,.012,'#257c6d'],[.339,.031,glaze],
   [.337,.059,glaze],[.293,.187,glaze],[.296,.209,ivory],[.297,.224,ivory],[.284,.238,ivory],
-  [.253,.238,ivory],[.24,.223,ivory],[.229,.155,'#e1ac72'],[.205,.125,'#98552c'],[.001,.114,dark]],56);
+  [.253,.238,ivory],[.24,.223,ivory],[.229,.155,innerGlaze],[.205,.125,innerGlaze],[0,.114,innerGlaze]],56);
  ring(dish,'#f8be6b',0,.055,0,.338,.011,true);
  const pad=group(dish,0,.132,.319);pad.rotation.x=-.315;
  ball(pad,ivory,0,-.018,0,.043,.027,.011);
@@ -824,7 +824,7 @@ function tree(x,z,h,paletteIndex,kind=0,apple=false){
   ball(q,pal[2],.272,2.622,.135,.846,.837,.817);
   ball(q,pal[2],-.261,2.793,.24,.621,.632,.633)
  }
- const action={type:'tree',x,z,at:-20,fruit:[],lastDrop:-20};
+ const action={type:'tree',x,z,at:-20,fruit:[]};
  q.updateWorldMatrix(true,true);
  const crowns=q.children.filter(child=>child.isMesh&&child.geometry.type!=='CylinderGeometry');
  for(let i=0;i<12;i++){
@@ -840,7 +840,7 @@ function tree(x,z,h,paletteIndex,kind=0,apple=false){
    ball(fruit,pal[3],.063,.156,0,.092,.039,.048).rotation.z=.55;
    beam(fruit,dark,[0,.096,0],[.019,.192,0],.014,.01,6);
    q.remove(fruit);tag(fruit,action);combine(fruit);
-   action.fruit.push({obj:fruit,owner:action,parent:q,home:fruit.position.clone(),rest:fruit.quaternion.clone()})
+   action.fruit.push({obj:fruit,parent:q})
   }else if(apple&&i%3===0){
    ball(fruit,pal[3],-.064,0,0,.056,.115,.045,10).rotation.z=.68;
    ball(fruit,pal[2],.047,0,0,.058,.093,.053,10).rotation.z=-.66
@@ -1642,22 +1642,6 @@ function pickAt(px,py,assist=true,candidates){
   }
   geo.setDrawRange(0,Infinity)
  }
- // Allow a finger to start just off the fruit, including over its own tree.
- // Verify visibility at the actual grip points so a hidden banana stays hidden.
- if(assist&&tailRig.visible&&bunch.visible&&(!found?.act||['treeTail','sea','grass','tree'].includes(found.act.type))){
-  const uv=new V();
-  const nearGrip=bananaGrip.some(([gx,gy,radius])=>{
-   uv.set(gx,gy,0).applyMatrix4(bunch.matrixWorld).project(camera);
-   const x=rect.left+(1+uv.x)*rect.width*.5,y=rect.top+(1-uv.y)*rect.height*.5;
-   return (px-x)**2+(py-y)**2<=radius*radius
-  });
-  // The curled tip can hide the stem even when the fruit below it is visible.
-  if(nearGrip)for(const [gx,gy] of bananaGrip){
-   uv.set(gx,gy,0).applyMatrix4(bunch.matrixWorld).project(camera);
-   const grip=pickAt(rect.left+(1+uv.x)*rect.width*.5,rect.top+(1-uv.y)*rect.height*.5,false,candidates);
-   if(grip?.act?.type==='banana')return grip
-  }
- }
  // Keep a small tap margin on the sill, without selecting through the house or trees.
  if(assist&&found?.act===smokeAction&&!inspecting){
   const uv=lockCenter.clone().project(camera);
@@ -1769,9 +1753,8 @@ function updateSplash(s,t){
  })
 }
 // The fish emerge at the picked water coordinates and follow an arc back to the surface.
-const fishPool=[];
-for(const c of ['#ff703c','#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
- const q=group(scene),body=group(q),tail=group(q,-.259,0,0);
+const fishPool=[],catchColor='#ff703c';
+function buildFish(body,tail,c){
  ball(body,c,0,0,0,.344,.191,.144);
  ball(body,'#ffeec4',.058,-.095,0,.261,.107,.125);
  ball(body,c,-.073,.146,0,.144,.106,.051).rotation.z=-.39;
@@ -1782,11 +1765,15 @@ for(const c of ['#ff703c','#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
   ball(body,'#ffcb48',-.046,-.029,sign*.139,.117,.064,.046).rotation.z=.36;
   ball(tail,c,-.12,.064*sign,0,.16,.076,.046).rotation.z=-sign*.61
  }
+}
+for(const c of [catchColor,'#ffb425','#fa6082','#418edb','#ff8055','#36baa9']){
+ const q=group(scene),body=group(q),tail=group(q,-.259,0,0);
+ buildFish(body,tail,c);
  combine(body);combine(tail);q.visible=false;fishPool.push({q,tail,at:-80})
 }
 let nextFish=0;
-function oceanLeap(p,t){
- const fish=fishPool[nextFish++%fishPool.length],screen=p.clone().project(camera);
+function oceanLeap(p,t,fish=fishPool[nextFish++%fishPool.length]){
+ const screen=p.clone().project(camera);
  const right=new V(cos(yaw),0,-sin(yaw)),dir=new V(),candidate=new V(),point=new V(),local=new V();
  const dockInverse=dock.matrixWorld.clone().invert(),boatInverse=boat.matrixWorld.clone().invert();
  if(abs(screen.x)>.64?screen.x>0:(p.length()<8?right.dot(p)<0:nextFish%2===0))right.negate();
@@ -1896,7 +1883,7 @@ tube(tail,fur,[[0,0,0],[0,.057,-.203],[.011,.271,-.338],[.031,.513,-.382]],.066,
 tube(tail,bib,[[.031,.509,-.382],[.052,.59,-.335],[.065,.636,-.23]],.067,false,10,12);
 ball(tail,bib,.065,.636,-.23,.067);combine(tail);
 cat.visible=false;
-const route=new T.CatmullRomCurve3([[-3.34,1.86],[-3.11,2.279],[-2.55,2.16],[-2.087,1.874],[-1.956,1.498]].map(([x,z])=>new V(x,G,z)));
+const route=new T.CatmullRomCurve3([[-3.34,1.86],[-3.11,2.279],[-2.55,2.16],[-2.087,1.874],[-1.872,1.359]].map(([x,z])=>new V(x,G,z)));
 let catAt=-50,petAt=-50,catSignal=false,eatAt=null,catVisiting=false;
 function runCat(t){
  const u=t-catAt;
@@ -1924,37 +1911,34 @@ function runCat(t){
   const aim=toward+PI;
   cat.rotation.y+=Math.atan2(sin(aim-cat.rotation.y),cos(aim-cat.rotation.y))*turn
  }
- cat.scale.setScalar(.89*ease(u/.236)*(catVisiting?ease((5.65-u)/.39):1));
- head.position.y=.621-.124*bite-.104*sniff+.033*chew+.082*lick;
+ cat.scale.setScalar(.89*(2/3)*ease(u/.236)*(catVisiting?ease((5.65-u)/.39):1));
+ head.position.y=.621-.019*bite-.068*sniff+.038*chew+.087*lick;
  head.position.z=.237+.196*bite-.041*lick;
- head.rotation.set(-.13+.92*bite+.66*sniff+.055*cos(stride)*walk-.102*chew-.24*lick,.13*sin(u*3),.152*pet);
+ head.rotation.set(-.13+.69*bite+.56*sniff+.055*cos(stride)*walk-.102*chew-.24*lick,.13*sin(u*3),.152*pet);
  torso.rotation.x=.053*walk*cos(stride)+.14*bite-.037*chew;
  torso.position.y=.351+.013*chew;
  tail.rotation.y=.687*sin(u*4.66);tail.rotation.x=.49*walk-.169*sin(5*u);
  for(const {leg,d,f} of paws){
   leg.rotation.x=walk*.813*sin(stride)*d*f;
  }
- if(quest.found&&!catSignal&&u>2.14){catSignal=true;love(point.clone().add(new V(0,1,0)),t);effect('cat')}
+ if(quest.found&&!catSignal&&u>2.14){catSignal=true;love(point.clone().add(new V(0,.72,0)),t);effect('cat')}
 }
 // The fruit on the original branch is the same mesh that falls and rolls.
 const falling=new Set();
 function shakeApples(a,t,point){
- if(!a.fruit.length||quest.clicks>=3||t-a.lastDrop<.62)return;
- a.lastDrop=t;
- if(++quest.clicks===3){tailAt=t;return}
+ if(!a.fruit.length||quest.appleDropped)return;
+ quest.appleDropped=true;
  const front=new V(sin(yaw),0,cos(yaw));
- const options=a.fruit.filter(f=>!f.pickedBranch);
+ const options=a.fruit;
  for(const f of options){
   f.start=f.obj.getWorldPosition(new V());
   f.score=f.start.dot(front)+(point.distanceTo(f.start)<.23?3:0)
  }
  options.sort((b,c)=>c.score-b.score);
- const f=options[0];if(!f)return;
- f.pickedBranch=true;
- const x=quest.clicks===1?-5.75:-5.814,z=quest.clicks===1?-.76:.192;
+ const f=options[0],x=-5.75,z=-.76;
  f.site=new V(x,terrain(x,z)+.147,z);
  f.at=t+.05;f.duration=sqrt(max(.01,f.start.y-f.site.y)*2/10.8);
- f.landed=false;f.id='apple'+quest.clicks;
+ f.landed=false;f.id='apple1';
  f.outward=front.clone().multiplyScalar(.19);falling.add(f)
 }
 function dropFruit(t){
@@ -1973,7 +1957,7 @@ function dropFruit(t){
   o.scale.setScalar(f.size*(1+.45*ease(v/.42)));
   if(v>.56){
    f.resting=true;
-   for(const r of o.children[0].userData.ranges)r.act=f.id==='apple1'?{type:f.id,fruit:f}:null
+   for(const r of o.children[0].userData.ranges)r.act={type:f.id,fruit:f}
   }
   if(!f.landed&&v>=0){f.landed=true;effect('apple')}
 
@@ -2232,6 +2216,7 @@ canvas.onpointerdown=e=>{
  canvas.classList.add('moving')
 };
 canvas.onpointermove=e=>{
+ if(dragged){moveItem(e);return}
  if(propDrag){moveProp(e);return}
  if(modal||quest.leaving||dragged)return;
  if(inspecting){dragLock(e);return}
@@ -2253,6 +2238,7 @@ canvas.onpointermove=e=>{
  dirty=true
 };
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+ if(dragged?.pointer===e.pointerId)dropItem(e,true);
  if(propDrag?.id===e.pointerId)endProp(e,true);
  if(e.type!=='pointerup'&&(pointers.has(e.pointerId)||inspectPointer?.id===e.pointerId))
   islandLog.action('Interaction','cancel',{reason:e.type});
@@ -2260,6 +2246,7 @@ canvas.onlostpointercapture=canvas.onpointercancel=e=>{
  pointers.delete(e.pointerId);if(!pointers.size)canvas.classList.remove('moving')
 };
 canvas.onpointerup=e=>{
+ if(dragged?.pointer===e.pointerId){dropItem(e);return}
  if(propDrag?.id===e.pointerId){endProp(e,false);return}
  if(inspecting){releaseLock(e);return}
  const pointer=pointers.get(e.pointerId),tapped=isTap(pointer,e);

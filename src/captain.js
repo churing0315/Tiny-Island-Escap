@@ -38,7 +38,7 @@ ball(capHead,navy,0,.18,.24,.315,.042,.238);
 frontDisk(capHead,gold,0,.256,.339,.064,.028);combine(capHead);
 captain.visible=false;
 const doorWalk=new T.CatmullRomCurve3([[-2.49,1.18,-.09],[-2.69,1.12,.322],[-2.76,G,.947],[-2.65,G,1.35]].map(p=>new V(...p)));
-const toPier=new T.CatmullRomCurve3([[-2.455,G,1.382],[-2.44,G,1.91],[-1.59,G,2.89],[-.715,.935,4.153],[-.86,.898,5.654]].map(p=>new V(...p)));
+const toPier=new T.CatmullRomCurve3([[-2.314,G,1.475],[-2.44,G,1.91],[-1.59,G,2.89],[-.715,.935,4.153],[-.86,.898,5.654]].map(p=>new V(...p)));
 const byBowl=new V(-2.303,G,1.113);
 const bowlYaw=Math.atan2(kibbleGroup.position.x-byBowl.x,kibbleGroup.position.z-byBowl.z);
 let wakeAt,thoughtAt=null,careAt=null,jumpAt=null,missingAt=null,sailAt,strokeIndex=-1;
@@ -145,7 +145,7 @@ function moveCaptain(t){
   leg.position.z=.208*sit;
   leg.rotation.x=d*walking*.47*sin(t*12);
   const arm=arms[i];
-  arm.scale.y=1;arm.position.z=0;
+  arm.scale.y=1;arm.position.y=.664;arm.position.z=0;
   arm.rotation.set(-d*walking*.54*sin(t*12)-.72*sit,0,d*.126);
   if(wave>0){
    arm.rotation.z=d*(.126+ease(wave*1.65)*(2.19+.36*sin(waveTime*13)));
@@ -156,7 +156,8 @@ function moveCaptain(t){
    const target=captain.worldToLocal(head.localToWorld(new V(0,.211,.018)));
    if((target.x>0)===!!i){
     const reach=ease(pat*1.8);
-    arm.position.z=.125*reach;
+    arm.position.z=.171*reach;
+    arm.position.y=.664-.071*reach;
     target.y+=.054*sin(t*11);target.sub(arm.position);
     arm.scale.y=1+reach*clip(target.length()/.335-1,0,.46);
     const rest=new V(d*.045,-.335*arm.scale.y,.014).normalize();

@@ -12,10 +12,10 @@ function createTray(){
  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
  const models=new Map(),poses={
   blade:[-.14,.14,-.73],saw:[-.24,-.26,-.52],paddle:[0,0,0],
-  banana:[.12,-.18,-.28],key:[.17,.24,.6],honey:[.25,.28,.09],
+  net:[.21,-.15,-.13],fish:[.12,-.23,.23],key:[.17,.24,.6],honey:[.25,.28,.09],
   flower:[.05,.03,-.23],apple1:[.16,-.32,-.13]
  };
- const sources={blade:looseBlade,saw:sawProp,paddle:oars[0].children[0],key:keyModel,banana:bunch,
+ const sources={blade:looseBlade,saw:sawProp,paddle:oars[0].children[0],key:keyModel,net:fishingNet,fish:ingredientProps[recipe.indexOf('fish')],
   duckFood:duckBag,catFood:catSack,honey:honeyPot};
  let ui=null,raf=0,held=null;
  function model(id,geo){
@@ -40,7 +40,7 @@ function createTray(){
  function arrange(){
   raf=0;
   const rect=$('inventory').getBoundingClientRect();
-  if(!quest.bag.length||!rect.width){layer.hidden=true;return}
+  if((!quest.bag.length&&!held)||!rect.width){layer.hidden=true;return}
   if(!ui){
    ui=new T.WebGLRenderer({canvas:layer,antialias:true,alpha:true});
    ui.setPixelRatio(min(2,devicePixelRatio));
@@ -55,12 +55,12 @@ function createTray(){
   layer.style.left=left+'px';layer.style.top=top+'px';
   for(const {pose} of models.values())pose.visible=false;
   const now=performance.now();
-  for(const slot of slots){
-   const id=slot.dataset.item;if(!id)continue;
+  for(const slot of held&&!held.slot?[...slots,null]:slots){
+   const id=slot?slot.dataset.item:held.id;if(!id)continue;
    const active=held?.id===id,r=(active?held.ghost:slot).getBoundingClientRect();
    const {pose,extent,at}=model(id);
    const intro=clip((now-at)/345,0,1),pop=sin(intro*PI);
-   const hover=slot.matches(':hover')&&!held;
+   const hover=!held&&slot.matches(':hover');
    pose.visible=true;pose.position.set(r.left+r.width/2-left,h-(r.top+r.height/2-top),active?90:0);
    pose.scale.setScalar(min(r.width,r.height)/extent*(hover?.91:.846)*(.64+.36*intro+.26*pop));
    pose.rotation.y=(hover?.37:active?-.27:0)+.62*pop;

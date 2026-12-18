@@ -56,9 +56,9 @@ islandTools.connect({
   if(inspect>0)return ['blocked','镜头过渡'];
   const hit=dragged?dropHit(dragged.id,x,y,index):pickAt(x,y,true,index),a=hit?.act;
   if(dragged&&accepts(dragged.id,hit))return ['drop',a.type];
-  if(a?.type==='cloth'||a?.type==='banana'||a===woodAction&&!quest.uncovered)return ['drag',a.type];
+  if(a?.type==='cloth'||a?.type==='net'||a===woodAction&&!quest.uncovered)return ['drag',a.type];
   if(!a)return ['none','无交互'];
-  if(['logs','hopper','bowl','treeTail'].includes(a.type)||a===millAction&&!quest.fixed)return ['blocked',a.type];
+  if(['logs','hopper','bowl'].includes(a.type)||a===millAction&&!quest.fixed)return ['blocked',a.type];
   const reason=blocked(a);
   if(reason)return ['blocked',a.type+' · '+reason];
   return [a.type==='sea'?'sea':'click',a.catBush?'catBush':a.type]

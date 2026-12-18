@@ -1,6 +1,6 @@
-let drawerOpen=0,shakeAt=-10,tailAt=-10,bananaAt=-10,fedAt=-10,repairedAt=0,millAt=null;
+let drawerOpen=0,shakeAt=-10,fedAt=-10,repairedAt=0,millAt=null;
 let page=0,dragged=null,propDrag=null,modal='',foldSide=1;
-const names={saw:'锯子',paddle:'一对勺子船桨',blade:'风车叶片',duckFood:'鸭粮',key:'钥匙',apple1:'苹果',banana:'香蕉',flower:'花朵',honey:'蜂蜜',catFood:'猫粮'};
+const names={saw:'锯子',paddle:'一对勺子船桨',blade:'风车叶片',duckFood:'鸭粮',key:'钥匙',apple1:'苹果',net:'白色抄网',fish:'鱼',flower:'花朵',honey:'蜂蜜',catFood:'猫粮'};
 const slots=[...document.querySelectorAll('#inventory .slot')];
 const tray=createTray();
 const itemKind=id=>id==='apple1'?'apple':id;
@@ -19,6 +19,7 @@ function spend(id){
 }
 function pickup(a){
  switch(a.type){
+  case 'net':if(!fishingNet.visible)return true;fishingNet.visible=false;break;
   case 'saw':if(!sawProp.visible)return true;sawProp.visible=false;break;
   case 'blade':if(quest.blade)return true;looseBlade.visible=false;quest.blade=true;break;
   case 'duckFood':if(!feedPile.visible)return true;feedPile.visible=false;break;
@@ -29,7 +30,7 @@ function pickup(a){
    a.fruit.obj.visible=false;falling.delete(a.fruit);
    take(a.type,a.fruit.obj.children[0].geometry);return true;
   case 'rack':checkBoat();return true;
-  case 'cloth':case 'logs':case 'hopper':case 'banana':case 'treeTail':case 'bowl':return true;
+  case 'cloth':case 'logs':case 'hopper':case 'bowl':return true;
   default:return false
  }
  take(a.type);return true
@@ -70,45 +71,42 @@ function setFold(k){
 function startPropDrag(e){
  const hit=pickAt(e.clientX,e.clientY)?.act;
  const type=hit===woodAction&&!quest.uncovered?'cloth':hit?.type;
- if(!(type==='cloth'&&!quest.uncovered||type==='banana'&&!quest.banana))return false;
- if(type==='cloth'&&!quest.swipes)foldSide=cos(cover.rotation.y-yaw)>=0?1:-1;
+ if(type==='net'){
+  canvas.setPointerCapture(e.pointerId);
+  dragged={id:'net',pointer:e.pointerId,startX:e.clientX,startY:e.clientY,tap:true};
+  return true
+ }
+ if(type!=='cloth'||quest.uncovered)return false;
+ if(!quest.swipes)foldSide=cos(cover.rotation.y-yaw)>=0?1:-1;
  canvas.setPointerCapture(e.pointerId);
- propDrag={id:e.pointerId,type,x:e.clientX,y:e.clientY,distance:0,
+ propDrag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,
   threshold:clip(min(innerWidth,innerHeight)*.066,22,50)};
  return true
 }
 function moveProp(e){
  if(e.pointerId!==propDrag.id)return;
  const dx=e.clientX-propDrag.x,dy=e.clientY-propDrag.y;
- if(propDrag.type==='cloth'){
-  propDrag.distance=-dx>abs(dy)?-dx:0;
-  setFold((quest.swipes+clip(propDrag.distance/propDrag.threshold,0,.96))/3)
- }else{
-  propDrag.distance=max(0,dy);bunch.position.y=-.2-clip(dy/105,0,1)*.83
- }
+ propDrag.distance=-dx>abs(dy)?-dx:0;
+ setFold((quest.swipes+clip(propDrag.distance/propDrag.threshold,0,.96))/3);
  dirty=true
 }
 function endProp(e,cancel){
  if(!cancel)moveProp(e);
- const {distance,type,threshold}=propDrag;propDrag=null;
- const ok=!cancel&&inside(e)&&distance>=(type==='cloth'?threshold:22);
- if(type==='cloth'){
-  if(ok){
-   quest.swipes++;effect('grass');
-   if(quest.swipes===3){quest.uncovered=true;cover.visible=false;changed('uncovered')}
-  }
-  setFold(quest.swipes/3)
- }else{
-  bunch.position.y=-.2;
-  if(ok){quest.banana=true;bananaAt=time;bunch.visible=false;take('banana')}
+ const {distance,threshold}=propDrag;propDrag=null;
+ const ok=!cancel&&inside(e)&&distance>=threshold;
+ if(ok){
+  quest.swipes++;effect('grass');
+  if(quest.swipes===3){quest.uncovered=true;cover.visible=false;changed('uncovered')}
  }
+ setFold(quest.swipes/3);
  if(paused&&ok)togglePause();
- dirty=true;islandLog.action('Interaction','drag',{target:type,result:ok?'ok':'cancel',swipes:quest.swipes})
+ dirty=true;islandLog.action('Interaction','drag',{target:'cloth',result:ok?'ok':'cancel',swipes:quest.swipes})
 }
 function inside(e){return e.clientX>=0&&e.clientY>=0&&e.clientX<innerWidth&&e.clientY<innerHeight}
 // The missing sail has no triangles. Restrict its drop corridor to the
 // projected open spoke, and require the hub itself to be visible.
 function dropHit(id,x,y,index){
+ if(id==='net'&&document.elementFromPoint(x,y)!==canvas)return null;
  const direct=pickAt(x,y,true,index);
  const point=v=>{v.project(camera);return new T.Vector2((1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2)};
  // Do not let the cat's moving tail intercept a drop directly over its bowl.
@@ -126,6 +124,7 @@ function dropHit(id,x,y,index){
 function accepts(id,hit){
  const a=hit?.act,kind=itemKind(id);
  switch(kind){
+  case 'net':return a?.type==='sea';
   case 'saw':return a?.type==='logs'&&quest.uncovered&&!quest.crafted;
   case 'paddle':return (a?.type==='rack'||a===boatAction&&racks.some(r=>hit.point.distanceTo(r.getWorldPosition(new V()))<.68))&&!quest.installed;
   case 'key':return (a?.type==='padlock'||a===redDoor&&hit.point.distanceTo(padlock.position)<.49)&&!quest.awake;
@@ -136,12 +135,14 @@ function accepts(id,hit){
   default:return a?.type==='hopper'&&!quest.ingredients.includes(kind)&&!quest.milled&&recipe.includes(kind)
  }
 }
-function useItem(id,hit){
- if(!quest.bag.includes(id)||!accepts(id,hit))return false;
+function useItem(id,hit,fromFence=false){
+ if(!accepts(id,hit)||(fromFence?id!=='net':!quest.bag.includes(id)))return false;
  const kind=itemKind(id);
  if(kind==='saw'){openSheet('craft');return true}
- spend(id);
+ if(!fromFence)spend(id);
  switch(kind){
+  case 'net':
+   oceanLeap(hit.point,time,fishPool[0]);effect('sea');take('fish');break;
   case 'key':quest.awake=true;wakeAt=time;redDoor.goal=1;padlock.visible=false;playClip('Unlock',.62);break;
   case 'duckFood':quest.fed=true;fedAt=time;effect('duck');splash(2.5,.717,1.65,.6,time);break;
   case 'catFood':quest.filled=true;kibbleGroup.visible=true;effect('letter');break;
@@ -150,25 +151,39 @@ function useItem(id,hit){
   case 'blade':quest.fixed=true;repairedAt=time;spareBlade.visible=true;effect('mill');break;
   default:quest.ingredients.push(kind);ingredientProps[recipe.indexOf(kind)].visible=true;effect('apple')
  }
- if(quest.fixed&&quest.ingredients.length===3&&millAt===null){
+ if(quest.fixed&&quest.ingredients.length===recipe.length&&millAt===null){
   millAt=time;islandLog.action('Windmill','grind')
  }
  changed(kind);return true
 }
 function moveItem(e){
  if(!dragged||dragged.pointer!==e.pointerId)return;
+ if(!dragged.ghost){
+  if(!dragged.slot){
+   if(isTap(dragged,e))return;
+   fishingNet.visible=false;enableAudio();if(paused)togglePause()
+  }
+  const ghost=document.createElement('div');ghost.className='dragItem';
+  document.body.append(ghost);dragged.ghost=ghost;tray.carry(dragged)
+ }
  const {ghost,id}=dragged;tray.request();
  ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
  ghost.classList.toggle('accept',inside(e)&&accepts(id,dropHit(id,e.clientX,e.clientY)))
 }
 function dropItem(e,cancel=false){
  if(!dragged||e.pointerId!==dragged.pointer)return;
+ if(!cancel&&!dragged.ghost)moveItem(e);
  const item=dragged,{id,ghost,slot}=item;dragged=null;
- slot.classList.remove('held');
+ if(!ghost){
+  if(!cancel)interact({act:fishingNet.userData.act});
+  return
+ }
+ slot?.classList.remove('held');
  const hit=!cancel&&inside(e)?dropHit(id,e.clientX,e.clientY):null;
- const ok=hit&&useItem(id,hit);
+ const ok=hit&&useItem(id,hit,!slot);
+ if(!slot&&!ok)fishingNet.visible=true;
  islandLog.action('Interaction','drop',{target:id,onto:hit?.act?.type||'-',result:ok?'ok':'return',reason:ok?'':!hit?'cancel':'invalid target or duplicate'});
- if(ok){tray.release(item);ghost.remove()}
+ if(ok||!slot){tray.release(item);ghost.remove()}
  else{
   const r=slot.getBoundingClientRect();
   ghost.classList.remove('accept');
@@ -183,8 +198,7 @@ for(const slot of slots){
   if(!id||dragged||modal||inspecting||inspect>0||pointers.size||propDrag||e.button!==0||quest.leaving)return;
   e.preventDefault();enableAudio();if(paused)togglePause();
   slot.setPointerCapture(e.pointerId);
-  const ghost=document.createElement('div');ghost.className='dragItem';
-  document.body.append(ghost);dragged={id,pointer:e.pointerId,slot,ghost};tray.carry(dragged);moveItem(e)
+  dragged={id,pointer:e.pointerId,slot};moveItem(e)
  };
  slot.onpointermove=moveItem;
  slot.onpointerup=islandLog.guard('Inventory','drop',e=>dropItem(e));
@@ -198,11 +212,6 @@ $('prevItems').onclick=()=>{if(!dragged){page--;renderBag()}};
 $('nextItems').onclick=()=>{if(!dragged){page++;renderBag()}};
 function tickQuest(t,dt){
  padlock.rotation.z=pulse(t-shakeAt,.58)*.42*sin((t-shakeAt)*32);
- if(quest.clicks===3){
-  const k=ease((t-tailAt)/.52)*(1-(quest.banana?ease((t-bananaAt)/.42):0));
-  tailRig.visible=k>0;tailRig.scale.set(-1,1,1).multiplyScalar(max(k,.002)*1.34);
-  tailRig.rotation.z=.08*sin(t*3.3)
- }
  if(quest.fixed)grinding.rotation.y=(t-repairedAt)*2.1;
  if(millAt!==null&&!quest.milled&&t-millAt>=1.52){
   quest.milled=true;quest.ingredients.length=0;ingredientProps.forEach(q=>q.visible=false);
